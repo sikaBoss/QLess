@@ -232,12 +232,11 @@ sellerProfileForm.addEventListener("submit", async function(e) {
         const breakFrequency =
             document.getElementById("breakFrequency");
 
-        const groupsBeforeBreakGroup =
-            document.getElementById("groupsBeforeBreakGroup");
+const groupsBeforeBreakGroup =
+    document.getElementById("groupsBeforeBreakGroup");
 
-        const groupsBeforeBreak =
-            document.getElementById("groupsBeforeBreak");
-
+const groupsBeforeBreakInput =
+    document.getElementById("groupsBeforeBreak");
 
         // ==========================================
         // ANALYTICS ELEMENTS
@@ -288,7 +287,7 @@ sellerProfileForm.addEventListener("submit", async function(e) {
                 breakDurationInput.required = false;
 
                 groupsBeforeBreakGroup.hidden = true;
-                groupsBeforeBreak.required = false;
+                groupsBeforeBreakInput.required = false;
 
             }
 
@@ -305,12 +304,12 @@ sellerProfileForm.addEventListener("submit", async function(e) {
             ) {
 
                 groupsBeforeBreakGroup.hidden = false;
-                groupsBeforeBreak.required = true;
+                groupsBeforeBreakInput.required = true;
 
             } else {
 
                 groupsBeforeBreakGroup.hidden = true;
-                groupsBeforeBreak.required = false;
+                groupsBeforeBreakInput.required = false;
 
             }
 
@@ -1516,7 +1515,7 @@ sellerProfileForm.addEventListener("submit", async function(e) {
 
                 groupsBeforeBreakGroup.hidden = true;
 
-                groupsBeforeBreak.required = false;
+                groupsBeforeBreakInput.required = false;
 
                 promotionFormContainer.hidden = true;
 

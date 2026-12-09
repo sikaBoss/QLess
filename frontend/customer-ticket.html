@@ -1,0 +1,152 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Ticket | QLess</title>
+
+    <link rel="stylesheet" href="customer-ticket.css">
+</head>
+
+<body>
+
+    <header class="ticket-header">
+        <h2>QLess</h2>
+        <span>My Ticket</span>
+    </header>
+
+    <main class="ticket-container">
+
+        <div class="page-heading">
+            <h1>Your Queue Ticket</h1>
+            <p>Enter your email and Promo ID to retrieve your promotion ticket.</p>
+        </div>
+
+        <!-- TICKET RETRIEVAL -->
+        <section id="ticketLookup">
+
+            <form id="ticketLookupForm">
+
+                <div class="detail">
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        placeholder="Enter your registered email address"
+                        required
+                    >
+                </div>
+
+                <div class="detail">
+                    <label for="promoID">Promo ID</label>
+                    <input
+                        type="text"
+                        id="promoID"
+                        placeholder="Enter your promotion ID"
+                        required
+                    >
+                </div>
+
+                <button type="submit" id="lookupBtn">
+                    Find My Ticket
+                </button>
+
+            </form>
+
+        </section>
+
+        <div id="loadingMessage" class="message" hidden>
+            Loading your ticket...
+        </div>
+
+        <div id="errorMessage" class="message error" hidden></div>
+
+        <!-- TICKET CARD -->
+        <section id="ticketCard" class="ticket-card" hidden>
+
+            <div class="ticket-top">
+                <div>
+                    <p class="small-label">YOUR TICKET NUMBER</p>
+                    <h1 id="ticketNumber">---</h1>
+                </div>
+
+                <span id="ticketStatus" class="status">
+                    Awaiting
+                </span>
+            </div>
+
+            <div class="ticket-divider"></div>
+
+            <div class="ticket-details">
+
+                <div class="detail">
+                    <span>Customer Name</span>
+                    <strong id="customerName">---</strong>
+                </div>
+
+                <div class="detail">
+                    <span>Promotion</span>
+                    <strong id="promotionName">---</strong>
+                </div>
+
+                <div class="detail">
+                    <span>Branch</span>
+                    <strong id="branchName">---</strong>
+                </div>
+
+                <div class="detail">
+                    <span>Group</span>
+                    <strong id="groupNumber">---</strong>
+                </div>
+
+                <div class="detail">
+                    <span>Service Starts</span>
+                    <strong id="serviceStart">---</strong>
+                </div>
+
+                <div class="detail">
+                    <span>Service Ends</span>
+                    <strong id="serviceEnd">---</strong>
+                </div>
+
+                <div class="detail">
+                    <span>Arrival Time</span>
+                    <strong id="arrivalTime">---</strong>
+                </div>
+
+            </div>
+
+            <!-- QR CODE -->
+            <div class="ticket-qr-section">
+                <div class="ticket-divider"></div>
+
+                <h3>Scan Your Ticket</h3>
+
+                <p>Present this QR code to the staff when you arrive.</p>
+
+                <div id="ticketQrCode"></div>
+
+                <small>Keep this QR code safe. It is unique to your ticket.</small>
+            </div>
+
+            <div class="ticket-footer">
+                Please arrive at your selected branch on time.
+            </div>
+
+        </section>
+
+        <button id="logoutBtn" hidden>
+            Sign Out
+        </button>
+
+    </main>
+
+    <!-- QR CODE LIBRARY -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script type="module" src="customer-ticket.js"></script>
+
+</body>
+</html>

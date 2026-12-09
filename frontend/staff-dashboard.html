@@ -1,0 +1,96 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Dashboard | QLess</title>
+    <link rel="stylesheet" href="staff-dashboard.css">
+</head>
+<body>
+
+    <header class="topbar">
+        <div>
+            <h1>QLess</h1>
+            <p>Staff Dashboard</p>
+        </div>
+
+        <button id="logoutBtn">Sign Out</button>
+    </header>
+
+    <main class="dashboard-container">
+
+        <section class="welcome-section">
+            <h2>Welcome, <span id="staffName">Staff</span></h2>
+            <p>Manage customer tickets assigned to your branch.</p>
+        </section>
+
+        <section class="branch-card">
+            <h3>Assigned Branch</h3>
+            <p id="branchName">Loading branch...</p>
+        </section>
+<!-- QR CODE SCANNER -->
+<section class="scanner-section">
+
+    <h2>Scan Customer Ticket</h2>
+
+    <p>Scan the QR code displayed on the customer's ticket.</p>
+
+    <div id="qr-reader"></div>
+
+    <p id="scanMessage"></p>
+
+    <button type="button" id="startScannerBtn">
+        Start QR Scanner
+    </button>
+
+    <button type="button" id="stopScannerBtn" hidden>
+        Stop Scanner
+    </button>
+
+</section>
+
+        <section class="stats-container">
+
+            <div class="stat-card">
+                <h3>Total Waiting</h3>
+                <p id="waitingCount">0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Customers Served</h3>
+                <p id="servedCount">0</p>
+            </div>
+
+        </section>
+
+        <section class="tickets-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Customer Queue</h2>
+                    <p>Tickets assigned to your branch</p>
+                </div>
+            </div>
+
+            <div class="search-container">
+                <input
+                    type="text"
+                    id="ticketSearch"
+                    placeholder="Search ticket number or customer name"
+                >
+            </div>
+
+            <p id="loadingMessage">Loading customer queue...</p>
+            <p id="errorMessage" hidden></p>
+
+            <div id="ticketsList" class="tickets-list"></div>
+
+        </section>
+
+    </main>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script type="module" src="staff-dashboard.js"></script>
+</body>
+</html>

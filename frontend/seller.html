@@ -1,0 +1,618 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QLess - Seller Dashboard</title>
+    <link rel="stylesheet" href="seller.css">
+</head>
+<body>
+    <div class="dashboard">
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="logo">QLess</div>
+            <p class="menu-title">MENU</p>
+            <nav>
+                <a href="#" class="nav-link active" data-page="dashboard">Dashboard</a>
+                <a href="#" class="nav-link" data-page="promotions">Promotions</a>
+                <a href="#" class="nav-link" data-page="registrations">Registrations</a>
+                <a href="#" class="nav-link" data-page="branches">Branches</a>
+                <a href="#" class="nav-link" data-page="analytics">Analytics</a>
+                <a href="#" class="nav-link" data-page="settings">Settings</a>
+            </nav>
+            <div class="sidebar-bottom">
+                <button id="logoutBtn">Log Out</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <button id="menuBtn" class="menu-btn">☰</button>
+                <div>
+                    <h2>Seller Dashboard</h2>
+                    <p>Manage your promotions and customers</p>
+                </div>
+                <div class="seller-profile">
+                    <div class="profile-circle">S</div>
+                    <span>Seller</span>
+                </div>
+            </header>
+
+            <!-- Dashboard Page -->
+            <section class="page active" id="dashboard">
+                <div class="welcome">
+                    <h2>Welcome Back!</h2>
+                    <p>Here's what's happening with your promotions.</p>
+                </div>
+
+                <div class="stats">
+                    <div class="stat-card">
+                        <p>Total Promotions</p>
+                        <h2 id="totalPromotions">0</h2>
+                    </div>
+                    <div class="stat-card">
+                        <p>Total Registrations</p>
+                        <h2 id="totalRegistrations">0</h2>
+                    </div>
+                    <div class="stat-card">
+                        <p>Active Promotions</p>
+                        <h2 id="activePromotions">0</h2>
+                    </div>
+                </div>
+
+                <div class="section-heading">
+                    <h3>Recent Promotions</h3>
+                    <button class="primary-btn" data-page="promotions">View All</button>
+                </div>
+
+                <div id="recentPromotions" class="promotion-list">
+                    <p>No promotions created yet.</p>
+                </div>
+            </section>
+
+            
+<!-- Promotions Page -->
+<section class="page" id="promotions">
+
+    <div class="section-heading">
+        <div>
+            <h2>Promotions</h2>
+            <p>Create and manage your promotions.</p>
+        </div>
+
+        <button class="primary-btn" id="showPromotionForm">
+            + Create Promotion
+        </button>
+    </div>
+
+    <div class="form-container" id="promotionFormContainer" hidden>
+
+        <h3>Create New Promotion</h3>
+
+        <form id="promotionForm">
+
+            <div class="form-group">
+                <label for="promotionName">Promotion Name</label>
+                <input type="text" id="promotionName"
+                    placeholder="Enter promotion name" required>
+            </div>
+
+            <div class="form-group">
+                <label for="promoID">Promo ID</label>
+                <input type="text" id="promoID"
+                    placeholder="e.g. QLESS001" required>
+            </div>
+
+            <div class="form-group">
+                <label for="registrationDeadline">Registration Deadline</label>
+                <input type="datetime-local" id="registrationDeadline" required>
+            </div>
+
+            <div class="form-group">
+                <label for="startingTime">Starting Service Time</label>
+                <input type="datetime-local" id="startingTime" required>
+            </div>
+
+            <!-- NEW: ENDING SERVICE TIME -->
+            <div class="form-group">
+                <label for="endingTime">Ending Service Time</label>
+                <input type="datetime-local" id="endingTime" required>
+            </div>
+
+            <div class="form-group">
+                <label for="customersPerGroup">Customers Per Group</label>
+                <input type="number" id="customersPerGroup"
+                    min="1" placeholder="e.g. 20" required>
+            </div>
+
+            <div class="form-group">
+                <label for="hoursPerGroup">Hours Per Group</label>
+                <input type="number" id="hoursPerGroup"
+                    min="0.5" step="0.5" placeholder="e.g. 2" required>
+            </div>
+
+            
+<!-- BREAK SETTINGS -->
+<div class="form-group">
+    <label>
+        <input type="checkbox" id="includeBreak">
+        Include breaks between groups
+    </label>
+</div>
+
+<div id="breakDurationGroup" hidden>
+
+    <div class="form-group">
+        <label for="breakDuration">
+            Break Duration (Minutes)
+        </label>
+
+        <input
+            type="number"
+            id="breakDuration"
+            min="1"
+            placeholder="e.g. 30"
+        >
+    </div>
+
+    <div class="form-group">
+        <label for="breakFrequency">
+            When should breaks happen?
+        </label>
+
+        <select id="breakFrequency">
+            <option value="everyGroup">
+                After every group
+            </option>
+
+            <option value="afterGroups">
+                After a selected number of groups
+            </option>
+        </select>
+    </div>
+
+    <div class="form-group" id="groupsBeforeBreakGroup" hidden>
+        <label for="groupsBeforeBreak">
+            Number of groups before a break
+        </label>
+
+        <input
+            type="number"
+            id="groupsBeforeBreak"
+            min="2"
+            placeholder="e.g. 3"
+        >
+    </div>
+
+</div>
+
+
+            <!-- NEW: CUSTOMER ARRIVAL TIME -->
+            <div class="form-group">
+                <label for="arrivalMinutesBefore">
+                    Customer Arrival Time
+                </label>
+
+                <select id="arrivalMinutesBefore" required>
+                    <option value="10">10 minutes before service</option>
+                    <option value="20" selected>20 minutes before service</option>
+                    <option value="30">30 minutes before service</option>
+                </select>
+
+                <p class="hint">
+                    Choose how early customers should arrive before their
+                    scheduled service time.
+                </p>
+            </div>
+
+            <!-- PARTICIPATING BRANCHES -->
+            <div class="form-group">
+                <label>Participating Branches</label>
+
+                <div id="branchCheckboxes">
+                    <p>No branches available yet.</p>
+                </div>
+
+                <p class="hint">
+                    Select the branches that will participate.
+                </p>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="primary-btn">
+                    Save Promotion
+                </button>
+
+                <button type="button" id="cancelPromotion"
+                    class="secondary-btn">
+                    Cancel
+                </button>
+            </div>
+
+        </form>
+    </div>
+
+    <!-- TICKET GENERATION -->
+
+<div class="form-container">
+
+    <h3>Generate Customer Tickets</h3>
+
+    <div class="form-group">
+        <label for="ticketPromotionSelect">
+            Select Promotion
+        </label>
+
+        <select id="ticketPromotionSelect">
+            <option value="">Select a promotion</option>
+        </select>
+    </div>
+
+    <button
+        type="button"
+        class="primary-btn"
+        id="generateTicketsBtn">
+        Generate Tickets
+    </button>
+
+    <p id="ticketGenerationMessage" role="status"></p>
+
+</div>
+
+<!-- ALL PROMOTIONS -->
+
+<div id="allPromotions" class="promotion-list">
+    <p>No promotions created yet.</p>
+</div>
+
+</section>
+
+
+            <!-- Registrations Page -->
+<section class="page" id="registrations">
+
+    <div class="section-heading">
+        <div>
+            <h2>Customer Registrations</h2>
+            <p>View customers registered for your promotions.</p>
+        </div>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <p>Total Registrations</p>
+            <h2 id="registrationCount">0</h2>
+        </div>
+    </div>
+
+    <div class="form-container">
+
+        <div class="form-group">
+            <label for="registrationPromotionFilter">
+                Filter by Promotion
+            </label>
+
+            <select id="registrationPromotionFilter">
+                <option value="all">All Promotions</option>
+            </select>
+        </div>
+
+    </div>
+
+    <div id="registrationsList" class="promotion-list">
+        <p>Loading registrations...</p>
+    </div>
+
+</section>
+
+            <!-- Branches Page -->
+            <section class="page" id="branches">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Branches</h2>
+                        <p>Manage your participating branches.</p>
+                    </div>
+                </div>
+
+                <div class="form-container">
+                    <h3>Add Branch</h3>
+
+                    <form id="branchForm">
+
+                        <div class="form-group">
+                            <label for="branchName">Branch Name</label>
+                            <input
+                                type="text"
+                                id="branchName"
+                                placeholder="Enter branch name"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="branchAddress">Branch Address</label>
+                            <input
+                                type="text"
+                                id="branchAddress"
+                                placeholder="Enter branch address"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="branchCapacity">Branch Capacity</label>
+                            <input
+                                type="number"
+                                id="branchCapacity"
+                                min="1"
+                                placeholder="Maximum customers"
+                                required
+                            >
+                        </div>
+
+                        <button type="submit" class="primary-btn">
+                            Add Branch
+                        </button>
+
+                    </form>
+                </div>
+
+                <div id="allBranches" class="promotion-list">
+                    <p>No branches added yet.</p>
+                </div>
+            </section>
+
+            
+<!-- Analytics Page -->
+<section class="page" id="analytics">
+
+    <h2>Analytics</h2>
+    <p>Monitor promotion performance and customer activity.</p>
+
+    <!-- ANALYTICS FILTERS -->
+    <div class="form-container">
+
+        <h3>Filter Analytics</h3>
+
+        <div class="form-group">
+            <label for="analyticsPromotionFilter">
+                Select Promotion
+            </label>
+
+            <select id="analyticsPromotionFilter">
+                <option value="all">All Promotions</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="analyticsBranchFilter">
+                Select Branch
+            </label>
+
+            <select id="analyticsBranchFilter">
+                <option value="all">All Branches</option>
+            </select>
+        </div>
+
+    </div>
+
+
+    <!-- ANALYTICS SUMMARY -->
+    <div class="stats-container">
+
+        <div class="stat-card">
+            <h3>Total Registrations</h3>
+            <p id="analyticsTotalRegistrations">0</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Customers Served</h3>
+            <p id="analyticsServed">0</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Awaiting Service</h3>
+            <p id="analyticsAwaiting">0</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Active Promotions</h3>
+            <p id="analyticsActivePromotions">0</p>
+        </div>
+
+    </div>
+
+
+    <!-- REGISTRATION PERFORMANCE -->
+    <div class="form-container">
+
+        <h3>Registration Performance</h3>
+
+        <div id="registrationAnalytics">
+            <p>Loading registration analytics...</p>
+        </div>
+
+    </div>
+
+
+    <!-- BRANCH PERFORMANCE -->
+    <div class="form-container">
+
+        <h3>Branch Performance</h3>
+
+        <div id="branchAnalytics">
+            <p>Loading branch analytics...</p>
+        </div>
+
+    </div>
+
+
+    <!-- GROUP PERFORMANCE -->
+    <div class="form-container">
+
+        <h3>Group Performance</h3>
+
+        <div id="groupAnalytics">
+            <p>Group performance will appear here.</p>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- Settings Page -->
+<section class="page" id="settings">
+
+    <div class="section-heading">
+        <div>
+            <h2>Account Settings</h2>
+            <p>Manage your seller account and business information.</p>
+        </div>
+    </div>
+
+    <!-- BUSINESS PROFILE -->
+    <div class="form-container">
+        <h3>Business Profile</h3>
+
+        <form id="sellerProfileForm">
+
+            <div class="form-group">
+                <label for="sellerBusinessName">Business Name</label>
+                <input
+                    type="text"
+                    id="sellerBusinessName"
+                    placeholder="Enter your business name"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="sellerFullName">Full Name</label>
+                <input
+                    type="text"
+                    id="sellerFullName"
+                    placeholder="Enter your full name"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="sellerPhone">Phone Number</label>
+                <input
+                    type="tel"
+                    id="sellerPhone"
+                    placeholder="Enter your phone number"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="sellerEmail">Email Address</label>
+                <input
+                    type="email"
+                    id="sellerEmail"
+                    readonly
+                >
+            </div>
+
+            <button type="submit" class="primary-btn">
+                Save Changes
+            </button>
+
+        </form>
+
+        <p id="profileMessage" role="status"></p>
+    </div>
+    
+
+    <!-- ACCOUNT INFORMATION -->
+    <div class="form-container">
+        <h3>Account Information</h3>
+
+        <div class="form-group">
+            <label>Account Role</label>
+            <p>Seller</p>
+        </div>
+
+        <div class="form-group">
+            <label>Account Email</label>
+            <p id="settingsAccountEmail">Loading...</p>
+        </div>
+
+        <div class="form-group">
+            <label>Account Status</label>
+            <p id="settingsAccountStatus">Active</p>
+        </div>
+    </div>
+
+    <!-- SECURITY -->
+    
+<!-- ACCOUNT SECURITY -->
+<div class="form-container">
+
+    <h3>Account Security</h3>
+
+    <p>Change your account password securely.</p>
+
+    <form id="changePasswordForm">
+
+        <div class="form-group">
+            <label for="currentPassword">Current Password</label>
+            <input
+                type="password"
+                id="currentPassword"
+                placeholder="Enter current password"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="newPassword">New Password</label>
+            <input
+                type="password"
+                id="newPassword"
+                placeholder="Enter new password"
+                minlength="6"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="confirmPassword">Confirm New Password</label>
+            <input
+                type="password"
+                id="confirmPassword"
+                placeholder="Confirm new password"
+                minlength="6"
+                required
+            >
+        </div>
+
+        <button type="submit" class="primary-btn">
+            Update Password
+        </button>
+
+    </form>
+
+    <p id="passwordMessage" role="status"></p>
+
+</div>
+
+
+</section>
+
+
+            <div id="dashboardMessage" class="message" role="status"></div>
+
+        </main>
+    </div>
+
+    <script type="module" src="seller.js"></script>
+
+</body>
+</html>

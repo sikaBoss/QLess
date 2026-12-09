@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Staff Registration | QLess</title>
+
+    <link rel="stylesheet" href="staff-register.css">
+</head>
+
+<body>
+
+    <div class="register-container">
+
+        <div class="register-header">
+            <h1>QLess</h1>
+            <p>Staff Account Registration</p>
+        </div>
+
+        <form id="staffRegisterForm">
+
+            <div class="form-group">
+                <label for="staffName">Full Name</label>
+                <input
+                    type="text"
+                    id="staffName"
+                    placeholder="Enter your full name"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="staffEmail">Email Address</label>
+                <input
+                    type="email"
+                    id="staffEmail"
+                    placeholder="Enter your email address"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="staffPassword">Password</label>
+                <input
+                    type="password"
+                    id="staffPassword"
+                    placeholder="Create a password"
+                    minlength="6"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+    <label>Seller Account</label>
+    <p id="sellerAccountInfo">
+        Checking seller account...
+    </p>
+</div>
+
+            <div class="form-group">
+                <label for="staffBranch">Assigned Branch</label>
+                <select id="staffBranch" required>
+                    <option value="">Enter Seller ID first</option>
+                </select>
+            </div>
+
+            <button type="submit" id="registerBtn">
+                Create Staff Account
+            </button>
+
+            <p id="registerMessage"></p>
+
+        </form>
+
+        <div class="register-footer">
+            Already have an account?
+            <a href="staff-login.html">Sign In</a>
+        </div>
+
+    </div>
+
+    <script type="module" src="staff-register.js"></script>
+
+</body>
+</html>

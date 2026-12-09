@@ -1,0 +1,437 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+/* header */
+.header {
+    width: 100%;
+    height: 65px;
+    padding: 0 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #ffffff;
+    border-bottom: 1px solid #e5e5e5;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+.logo {
+    font-size: 30px;
+    font-weight: bold;
+    color: #1769aa;
+}
+.pageName {
+    font-weight: 600;
+    font-size: 20px;
+    color: #1769aa;
+    border: 1px solid #1769aa;
+    border-radius: 5px;
+    padding: 5px 10px;
+}
+
+.register-container {
+    background: #ffffff;
+    width: 100%;
+    max-width: 420px;
+    padding: 35px;
+    margin-top: 10px;
+    border-radius: 12px;
+    align-self: center;
+    justify-self: center;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+}
+
+.register-container h2 {
+    text-align: center;
+    color: #1769aa;
+    margin-bottom: 10px;
+}
+
+.register-container p {
+    text-align: center;
+    color: #777;
+    margin-bottom: 25px;
+    font-size: 14px;
+}
+
+.input-group {
+    margin-bottom: 18px;
+}
+
+.input-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+    outline: none;
+    font-size: 14px;
+}
+
+.input-group input:focus {
+    border-color: #1769aa;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    background: #1769aa;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #10558c;
+}
+
+/* Add this to the END of your register.css.
+   It styles only the new elements, so your header, container and inputs stay as they are. */
+
+/* The branch dropdown: copy the width, padding, border and radius from your
+   ".input-group input" rule onto this one so it matches the other fields. */
+.input-group select {
+    width: 100%;
+    font: inherit;
+    padding: 10px 12px;
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.secondary-btn {
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    color: inherit;
+}
+
+.secondary-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.link-btn {
+    padding: 4px 0;
+    font: inherit;
+    font-size: 0.9em;
+    background: none;
+    border: none;
+    color: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.hint {
+    margin: 6px 0;
+    font-size: 0.9em;
+    opacity: 0.75;
+}
+
+.message {
+    margin-top: 16px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 0.95em;
+}
+
+.message.error {
+    background: #fdecea;
+    color: #8c1d18;
+}
+
+.message.success {
+    background: #e7f6ec;
+    color: #14532d;
+}
+
+.ticket-card {
+    margin-top: 16px;
+    padding: 16px;
+    text-align: center;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+}
+
+.ticket-label {
+    margin: 0;
+    font-size: 0.9em;
+    opacity: 0.75;
+}
+
+.ticket-number {
+    margin: 4px 0 8px;
+    font-size: 2.6em;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+/* Add this to the END of your register.css.
+   It styles only the new elements, so your header, container and inputs stay as they are. */
+
+/* The branch dropdown: copy the width, padding, border and radius from your
+   ".input-group input" rule onto this one so it matches the other fields. */
+.input-group select {
+    width: 100%;
+    font: inherit;
+    padding: 10px 12px;
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.secondary-btn {
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    color: inherit;
+}
+
+.secondary-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.link-btn {
+    padding: 4px 0;
+    font: inherit;
+    font-size: 0.9em;
+    background: none;
+    border: none;
+    color: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.hint {
+    margin: 6px 0;
+    font-size: 0.9em;
+    opacity: 0.75;
+}
+
+.message {
+    margin-top: 16px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 0.95em;
+}
+
+.message.error {
+    background: #fdecea;
+    color: #8c1d18;
+}
+
+.message.success {
+    background: #e7f6ec;
+    color: #14532d;
+}
+
+.ticket-card {
+    margin-top: 16px;
+    padding: 16px;
+    text-align: center;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+}
+
+.ticket-label {
+    margin: 0;
+    font-size: 0.9em;
+    opacity: 0.75;
+}
+
+.ticket-number {
+    margin: 4px 0 8px;
+    font-size: 2.6em;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+/* Ticket channel choice (WhatsApp or SMS) */
+.group-label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.choice-row {
+    display: flex;
+    gap: 20px;
+}
+
+.choice {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.input-group .choice input {
+    width: auto;
+    margin: 0;
+}
+
+
+/* GENERAL FIXES */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    width: 100%;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* MOBILE RESPONSIVENESS */
+@media screen and (max-width: 600px) {
+    /* Header */
+    .header {
+        height: 60px;
+        padding: 0 4%;
+    }
+
+    .logo {
+        font-size: 24px;
+    }
+
+    .pageName {
+        font-size: 15px;
+        padding: 5px 8px;
+    }
+
+    /* Registration container */
+    .register-container {
+        width: calc(100% - 24px);
+        max-width: 420px;
+        padding: 22px 18px;
+        margin: 15px auto;
+        border-radius: 10px;
+    }
+
+    .register-container h2 {
+        font-size: 21px;
+    }
+
+    .register-container p {
+        font-size: 13px;
+    }
+
+    /* Inputs and dropdown */
+    .input-group input,
+    .input-group select {
+        width: 100%;
+        padding: 13px 10px;
+        font-size: 16px;
+        border: 1px solid #ddd;
+        border-radius: 7px;
+    }
+
+    /* Buttons */
+    button,
+    .secondary-btn {
+        min-height: 46px;
+        font-size: 15px;
+    }
+
+    /* Contact channel */
+    .choice-row {
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .choice {
+        min-height: 35px;
+    }
+
+    /* Ticket display */
+    .ticket-card {
+        padding: 12px;
+    }
+
+    .ticket-number {
+        font-size: 2em;
+        overflow-wrap: anywhere;
+    }
+
+    /* Messages */
+    .message {
+        font-size: 14px;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* Very small phones */
+@media screen and (max-width: 350px) {
+    .logo {
+        font-size: 20px;
+    }
+
+    .pageName {
+        font-size: 13px;
+    }
+
+    .register-container {
+        padding: 18px 14px;
+    }
+
+    .ticket-number {
+        font-size: 1.7em;
+    }
+}
+
+/* Registration countdown */
+
+#countdownContainer {
+    background: #f0f8f3;
+    border: 1px solid #cce8d5;
+    border-radius: 10px;
+    padding: 15px;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+#countdownLabel {
+    font-size: 14px;
+    color: #555;
+}
+
+#countdownTimer {
+    font-size: 28px;
+    color: #176b45;
+    margin: 8px 0;
+    font-weight: bold;
+}
+
+#countdownStatus {
+    font-size: 13px;
+}
+
+#recaptcha-container {
+    height: 0;
+    overflow: hidden;
+}

@@ -215,7 +215,7 @@ async function findCustomerRegistration(customer) {
         if (registrationSnapshot.empty) {
 
             showError(
-                "No registration was found for this email and Promo ID."
+                "Ticket not available. Check again later or contact the seller for assistance."
             );
 
             return;

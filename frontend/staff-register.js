@@ -213,7 +213,8 @@ async function sendVerificationEmail(user) {
     );
 
     const actionCodeSettings = {
-        url: signInUrl.toString()
+        url: signInUrl.toString(),
+        handleCodeInApp: false
     };
 
     await sendEmailVerification(

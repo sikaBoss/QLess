@@ -1005,14 +1005,13 @@ function savePendingDetails() {
 
 async function sendVerificationEmail(user) {
 
-    const returnUrl = new URL(window.location.href);
-
-    returnUrl.searchParams.set("verification", "success");
+    const signInUrl = new URL(
+        "customer-ticket.html",
+        window.location.href
+    );
 
     const actionCodeSettings = {
-
-        url: returnUrl.toString()
-
+        url: signInUrl.toString()
     };
 
     await sendEmailVerification(
@@ -1021,6 +1020,7 @@ async function sendVerificationEmail(user) {
     );
 
 }
+
 
 
 // ==========================================

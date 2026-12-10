@@ -204,18 +204,16 @@ async function loadSellerBranches(sellerId) {
 // SEND STAFF VERIFICATION EMAIL
 // ==========================================
 
-async function sendStaffVerificationEmail(user) {
 
-    // Return to the staff registration page
+async function sendVerificationEmail(user) {
 
-    const returnUrl = new URL(window.location.href);
-
-    returnUrl.searchParams.set("verification", "success");
+    const signInUrl = new URL(
+        "staff-login.html",
+        window.location.href
+    );
 
     const actionCodeSettings = {
-
-        url: returnUrl.toString()
-
+        url: signInUrl.toString()
     };
 
     await sendEmailVerification(
@@ -224,6 +222,7 @@ async function sendStaffVerificationEmail(user) {
     );
 
 }
+
 
 
 // ==========================================

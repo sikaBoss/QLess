@@ -97,16 +97,20 @@ if (urlParams.get("verification") === "success") {
 
 async function sendVerificationEmail(user) {
 
-    const signInUrl = new URL(
-        "seller-login.html",
-        window.location.href
-    );
+const signInUrl = new URL(
+    "seller-login.html",
+    window.location.href
+);
 
-    const actionCodeSettings = {
-        url: signInUrl.toString(),
-        handleCodeInApp: false
-    };
+signInUrl.searchParams.set(
+    "accountCreated",
+    "success"
+);
 
+const actionCodeSettings = {
+    url: signInUrl.toString(),
+    handleCodeInApp: false
+};
     await sendEmailVerification(
         user,
         actionCodeSettings

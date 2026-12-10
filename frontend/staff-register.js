@@ -50,6 +50,7 @@ const registerMessage =
 let currentSeller = null;
 
 
+
 // ==========================================
 // DISPLAY MESSAGE
 // ==========================================
@@ -208,14 +209,19 @@ async function loadSellerBranches(sellerId) {
 async function sendVerificationEmail(user) {
 
     const signInUrl = new URL(
-        "staff-login.html",
-        window.location.href
-    );
+    "staff-login.html",
+    window.location.href
+);
 
-    const actionCodeSettings = {
-        url: signInUrl.toString(),
-        handleCodeInApp: false
-    };
+signInUrl.searchParams.set(
+    "accountCreated",
+    "success"
+);
+
+const actionCodeSettings = {
+    url: signInUrl.toString(),
+    handleCodeInApp: false
+};
 
     await sendEmailVerification(
         user,

@@ -1005,16 +1005,20 @@ function savePendingDetails() {
 
 async function sendVerificationEmail(user) {
 
-    const signInUrl = new URL(
-        "customer-ticket.html",
-        window.location.href
-    );
+const signInUrl = new URL(
+    "customer-ticket.html",
+    window.location.href
+);
 
-    const actionCodeSettings = {
-        url: signInUrl.toString(),
-        handleCodeInApp: false
-    };
+signInUrl.searchParams.set(
+    "accountCreated",
+    "success"
+);
 
+const actionCodeSettings = {
+    url: signInUrl.toString(),
+    handleCodeInApp: false
+};
     await sendEmailVerification(
         user,
         actionCodeSettings

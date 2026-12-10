@@ -73,7 +73,7 @@ const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.get("verification") === "success") {
 
     showMessage(
-        "The staff email verification link has been processed. The staff member can now sign in.",
+        "Email verified successfully. Sign in to continue.",
         true
     );
 
@@ -268,7 +268,7 @@ staffRegisterForm.addEventListener("submit", async function(event) {
     if (password.length < 6) {
 
         showMessage(
-            "The password must contain at least 6 characters."
+            "Password must contain at least 6 characters."
         );
 
         return;
@@ -402,16 +402,14 @@ staffRegisterForm.addEventListener("submit", async function(event) {
         if (verificationSent) {
 
             showMessage(
-                "Staff account created successfully! A verification link has been sent to " +
-                email +
-                ". Ask the staff member to open the email, click the verification link, and return to this page.",
+                "Verification email sent. Check your inbox.",
                 true
             );
 
         } else {
 
             showMessage(
-                "Staff account was created, but the verification email could not be sent. The account already exists, so please arrange to resend its verification email."
+                "Failed to send verification email."
             );
 
         }

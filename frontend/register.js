@@ -2,10 +2,10 @@
 import { auth, db } from "./firebase.js";
 
 import {
-    sendSignInLinkToEmail,
-    isSignInWithEmailLink,
-    signInWithEmailLink,
-    onAuthStateChanged
+    createUserWithEmailAndPassword,
+    sendEmailVerification,
+    onAuthStateChanged,
+    reload
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
@@ -13,9 +13,12 @@ import {
     collection,
     collectionGroup,
     getDocs,
+    getDoc,
+    doc,
     query,
     where,
-    serverTimestamp
+    serverTimestamp,
+    onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 
@@ -28,6 +31,10 @@ const registerForm = document.getElementById("registerForm");
 const emailInput = document.getElementById("email");
 const nameInput = document.getElementById("name");
 const promoInput = document.getElementById("promoID");
+
+const passwordInput = document.getElementById("password");
+const confirmPasswordInput =
+    document.getElementById("confirmPassword");
 
 const message = document.getElementById("message");
 const submitBtn = document.getElementById("submitBtn");
@@ -47,6 +54,55 @@ const countdownTimer =
 const countdownStatus =
     document.getElementById("countdownStatus");
 
+    // ==========================================
+// PASSWORD VISIBILITY TOGGLE
+// ==========================================
+
+document.querySelectorAll(".toggle-password").forEach(function(button) {
+
+    button.addEventListener("click", function() {
+
+        const passwordInput = document.getElementById(
+            this.dataset.password
+        );
+
+        if (!passwordInput) {
+            return;
+        }
+
+        const isHidden = passwordInput.type === "password";
+
+        passwordInput.type = isHidden ? "text" : "password";
+
+        this.setAttribute(
+            "aria-label",
+            isHidden ? "Hide password" : "Show password"
+        );
+
+        this.setAttribute(
+            "aria-pressed",
+            String(isHidden)
+        );
+
+    });
+
+});
+
+// ==========================================
+// INITIAL DISPLAY
+// ==========================================
+
+countdownContainer.hidden = false;
+
+countdownLabel.textContent = "Registration status";
+
+countdownTimer.textContent = "--:--:--";
+
+countdownStatus.textContent =
+    "Enter your Promotion ID to check registration availability.";
+
+countdownStatus.style.color = "#64748b";
+
 
 // ==========================================
 // VARIABLES
@@ -55,12 +111,21 @@ const countdownStatus =
 let registrationSaved = false;
 
 let selectedPromotion = null;
+
 let promotionBranches = [];
 
 let countdownInterval = null;
-let registrationClosed = false;
 
-const PENDING_REGISTRATION_KEY = "qlessPendingRegistration";
+let registrationClosed = true;
+
+let promotionListener = null;
+
+let branchLoadedFor = null;
+
+let formLocked = false;
+
+const PENDING_REGISTRATION_KEY =
+    "qlessPendingRegistration";
 
 
 // ==========================================
@@ -70,6 +135,7 @@ const PENDING_REGISTRATION_KEY = "qlessPendingRegistration";
 function showMessage(text, success = false) {
 
     message.hidden = false;
+
     message.textContent = text;
 
     message.style.color = success ? "green" : "red";
@@ -78,182 +144,482 @@ function showMessage(text, success = false) {
 
 
 // ==========================================
-// REGISTRATION COUNTDOWN
+// DATE AND TIME HELPERS
 // ==========================================
 
-function startCountdown(deadlineValue) {
+// Use the customer's local calendar date.
+// Ghana uses UTC+0, so this also matches Ghana local time.
 
-    if (countdownInterval) {
-        clearInterval(countdownInterval);
+function getTodayDateString() {
+
+    const now = new Date();
+
+    const year = now.getFullYear();
+
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+
+    const day = String(now.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+
+}
+
+
+function addDaysToDate(dateString, numberOfDays) {
+
+    const parts = dateString.split("-").map(Number);
+
+    const date = new Date(
+        parts[0],
+        parts[1] - 1,
+        parts[2]
+    );
+
+    date.setDate(date.getDate() + numberOfDays);
+
+    const year = date.getFullYear();
+
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+
+}
+
+
+function getTimeInMinutes(timeString) {
+
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(timeString || "")) {
+        return null;
     }
 
-    const deadline = new Date(deadlineValue);
+    const parts = timeString.split(":").map(Number);
 
-    countdownContainer.hidden = false;
+    return parts[0] * 60 + parts[1];
 
-    function updateCountdown() {
+}
 
-        const remaining = deadline.getTime() - Date.now();
 
-        if (remaining <= 0) {
+function getCurrentTimeInMinutes() {
 
-            clearInterval(countdownInterval);
+    const now = new Date();
 
-            registrationClosed = true;
+    return now.getHours() * 60 + now.getMinutes();
 
-            countdownLabel.textContent = "Registration status";
+}
 
-            countdownTimer.textContent = "00:00:00";
 
-            countdownStatus.textContent = "Registration Closed";
+function createLocalDateTime(dateString, timeString) {
 
-            countdownStatus.style.color = "red";
+    const dateParts = dateString.split("-").map(Number);
 
-            submitBtn.disabled = true;
-            submitBtn.textContent = "Registration Closed";
+    const timeParts = timeString.split(":").map(Number);
 
-            showMessage(
-                "Registration for this promotion has closed."
-            );
-
-            return;
-
-        }
-
-        const days = Math.floor(
-            remaining / (1000 * 60 * 60 * 24)
-        );
-
-        const hours = Math.floor(
-            (remaining / (1000 * 60 * 60)) % 24
-        );
-
-        const minutes = Math.floor(
-            (remaining / (1000 * 60)) % 60
-        );
-
-        const seconds = Math.floor(
-            (remaining / 1000) % 60
-        );
-
-        const time =
-            String(hours).padStart(2, "0") + ":" +
-            String(minutes).padStart(2, "0") + ":" +
-            String(seconds).padStart(2, "0");
-
-        countdownTimer.textContent =
-            days > 0 ? days + "d " + time : time;
-
-        countdownLabel.textContent =
-            "Registration closes in:";
-
-        countdownStatus.textContent =
-            "Complete your registration before time runs out.";
-
-        countdownStatus.style.color = "green";
-
-    }
-
-    registrationClosed = false;
-
-    updateCountdown();
-
-    countdownInterval = setInterval(updateCountdown, 1000);
+    return new Date(
+        dateParts[0],
+        dateParts[1] - 1,
+        dateParts[2],
+        timeParts[0],
+        timeParts[1],
+        0,
+        0
+    );
 
 }
 
 
 // ==========================================
-// SEND PASSWORDLESS EMAIL LINK
+// CHECK AUTOMATIC REGISTRATION SCHEDULE
 // ==========================================
 
-async function sendEmailLink() {
+function checkAutomaticRegistration(promotion) {
 
-    try {
+    const today = getTodayDateString();
 
-        const email = emailInput.value.trim().toLowerCase();
+    const currentMinutes = getCurrentTimeInMinutes();
 
-        const fullName = nameInput.value.trim();
+    const registrationStartDate =
+        promotion.registrationStartDate;
 
-        const promoID = promoInput.value.trim().toUpperCase();
+    const promotionStartDate =
+        promotion.promotionStartDate;
 
-        if (!fullName) {
-            showMessage("Please enter your full name.");
-            return;
-        }
+    const promotionDays =
+        Number(promotion.promotionDays);
 
-        if (!emailInput.checkValidity() || !email) {
-            showMessage("Please enter a valid email address.");
-            return;
-        }
+    const openingTime =
+        promotion.registrationOpeningTime;
 
-        if (!promoID) {
-            showMessage("Please enter your Promo ID.");
-            return;
-        }
+    const closingTime =
+        promotion.registrationClosingTime;
 
+    const openingMinutes =
+        getTimeInMinutes(openingTime);
 
-        // SAVE DETAILS BEFORE LEAVING THE PAGE
+    const closingMinutes =
+        getTimeInMinutes(closingTime);
 
-        const pendingData = {
-            fullName: fullName,
-            email: email,
-            promoID: promoID
+    const policy =
+        promotion.registrationEndPolicy;
+
+    // Validate schedule information.
+
+    if (
+        !registrationStartDate ||
+        !promotionStartDate ||
+        !Number.isInteger(promotionDays) ||
+        promotionDays < 1 ||
+        openingMinutes === null ||
+        closingMinutes === null ||
+        closingMinutes <= openingMinutes ||
+        !["promotionStart", "lastButOneDay"].includes(policy)
+    ) {
+
+        return {
+            open: false,
+            permanent: true,
+            reason: "This promotion has an invalid registration schedule."
         };
-
-        localStorage.setItem(
-            PENDING_REGISTRATION_KEY,
-            JSON.stringify(pendingData)
-        );
-
-
-        submitBtn.disabled = true;
-        submitBtn.textContent = "Sending Email Link...";
-
-
-        // EMAIL LINK SETTINGS
-
-        const actionCodeSettings = {
-
-            url:
-                window.location.origin +
-                window.location.pathname,
-
-            handleCodeInApp: true
-
-        };
-
-        localStorage.setItem("qlessEmailForSignIn", email);
-
-        await sendSignInLinkToEmail(
-            auth,
-            email,
-            actionCodeSettings
-        );
-
-
-        showMessage(
-            "A sign-in link has been sent to " +
-            email +
-            ". Open your email and click the link to continue.",
-            true
-        );
-
-        submitBtn.textContent = "Email Link Sent";
-
-
-    } catch (error) {
-
-        console.error("Email link error:", error);
-
-        showMessage(
-            "Could not send the email link: " + error.message
-        );
-
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Register";
 
     }
+
+    if (registrationStartDate > promotionStartDate) {
+
+        return {
+            open: false,
+            permanent: true,
+            reason: "This promotion has an invalid registration start date."
+        };
+
+    }
+
+    const lastServiceDate = addDaysToDate(
+        promotionStartDate,
+        promotionDays - 1
+    );
+
+    // Decide the final date on which registration is allowed.
+
+    let finalRegistrationDate;
+
+    if (policy === "promotionStart") {
+
+        finalRegistrationDate = addDaysToDate(
+            promotionStartDate,
+            -1
+        );
+
+    } else {
+
+        finalRegistrationDate = addDaysToDate(
+            lastServiceDate,
+            -1
+        );
+
+    }
+
+
+    // Check whether the registration period has ended.
+
+    if (today > finalRegistrationDate) {
+
+        return {
+            open: false,
+            permanent: true,
+            reason: "Registration for this promotion has ended."
+        };
+
+    }
+
+
+    // Check whether registration has started yet.
+
+    if (today < registrationStartDate) {
+
+        return {
+            open: false,
+            permanent: false,
+            reason: "Registration has not opened yet.",
+            nextChange: createLocalDateTime(
+                registrationStartDate,
+                openingTime
+            )
+        };
+
+    }
+
+
+    // Check today's registration opening time.
+
+    if (currentMinutes < openingMinutes) {
+
+        return {
+            open: false,
+            permanent: false,
+            reason: "Registration has not opened for today.",
+            nextChange: createLocalDateTime(
+                today,
+                openingTime
+            )
+        };
+
+    }
+
+
+    // Check today's registration closing time.
+
+    if (currentMinutes >= closingMinutes) {
+
+        const nextDate = addDaysToDate(today, 1);
+
+        if (nextDate > finalRegistrationDate) {
+
+            return {
+                open: false,
+                permanent: true,
+                reason: "Registration for this promotion has ended."
+            };
+
+        }
+
+        return {
+            open: false,
+            permanent: false,
+            reason: "Registration for today has closed.",
+            nextChange: createLocalDateTime(
+                nextDate,
+                openingTime
+            )
+        };
+
+    }
+
+
+    // Registration is currently open.
+
+    return {
+        open: true,
+        permanent: false,
+        reason: "Registration is currently open.",
+        nextChange: createLocalDateTime(
+            today,
+            closingTime
+        )
+    };
+
+}
+
+
+// ==========================================
+// CHECK REGISTRATION AVAILABILITY
+// ==========================================
+
+function checkRegistrationAvailability(promotion) {
+
+    // MANUAL MODE
+
+    if (promotion.registrationMode === "manual") {
+
+        if (promotion.manualRegistrationOverride === "open") {
+
+            return {
+                open: true,
+                manual: true,
+                permanent: false,
+                reason: "Registration is open."
+            };
+
+        }
+
+        return {
+            open: false,
+            manual: true,
+            permanent: false,
+            reason: "The seller has closed registration."
+        };
+
+    }
+
+
+    // AUTOMATIC MODE
+
+    return checkAutomaticRegistration(promotion);
+
+}
+
+
+// ==========================================
+// COUNTDOWN DISPLAY
+// ==========================================
+
+function updateCountdown(nextChange) {
+
+    if (!nextChange) {
+
+        countdownTimer.textContent = "--:--:--";
+
+        return;
+
+    }
+
+    const remaining = nextChange.getTime() - Date.now();
+
+    if (remaining <= 0) {
+
+        countdownTimer.textContent = "00:00:00";
+
+        return;
+
+    }
+
+    const days = Math.floor(
+        remaining / (1000 * 60 * 60 * 24)
+    );
+
+    const hours = Math.floor(
+        (remaining / (1000 * 60 * 60)) % 24
+    );
+
+    const minutes = Math.floor(
+        (remaining / (1000 * 60)) % 60
+    );
+
+    const seconds = Math.floor(
+        (remaining / 1000) % 60
+    );
+
+    const time =
+        String(hours).padStart(2, "0") + ":" +
+        String(minutes).padStart(2, "0") + ":" +
+        String(seconds).padStart(2, "0");
+
+    countdownTimer.textContent =
+        days > 0 ? days + "d " + time : time;
+
+}
+
+
+// ==========================================
+// UPDATE CUSTOMER REGISTRATION STATUS
+// ==========================================
+
+function updateRegistrationStatus() {
+
+    if (!selectedPromotion) {
+        return;
+    }
+
+    const result = checkRegistrationAvailability(
+        selectedPromotion
+    );
+
+    registrationClosed = !result.open;
+
+    countdownContainer.hidden = false;
+
+    if (result.manual) {
+
+        countdownLabel.textContent = "Registration status";
+
+        countdownTimer.textContent =
+            result.open ? "OPEN" : "CLOSED";
+
+        countdownStatus.textContent =
+            result.open
+                ? "Registration is open. You can register now."
+                : "Registration is currently closed by the seller.";
+
+        countdownStatus.style.color =
+            result.open ? "green" : "red";
+
+    } else {
+
+        if (result.open) {
+
+            countdownLabel.textContent =
+                "Registration closes in:";
+
+            countdownStatus.textContent =
+                "Registration is open. Complete your registration before closing time.";
+
+            countdownStatus.style.color = "green";
+
+        } else if (result.permanent) {
+
+            countdownLabel.textContent =
+                "Registration status";
+
+            countdownTimer.textContent = "CLOSED";
+
+            countdownStatus.textContent = result.reason;
+
+            countdownStatus.style.color = "red";
+
+        } else {
+
+            countdownLabel.textContent =
+                "Registration opens in:";
+
+            countdownStatus.textContent = result.reason;
+
+            countdownStatus.style.color = "#64748b";
+
+        }
+
+        if (!result.permanent) {
+            updateCountdown(result.nextChange);
+        }
+
+    }
+
+
+    // Update registration button.
+
+    if (!formLocked && !registrationSaved) {
+
+        submitBtn.disabled = !result.open;
+
+        submitBtn.textContent =
+            result.open ? "Register" : "Registration Closed";
+
+    }
+
+
+    // Hide branch selection when registration is closed.
+
+    if (!result.open) {
+
+        branchGroup.hidden = true;
+
+        branchSelect.required = false;
+
+    } else if (branchLoadedFor === selectedPromotion.promotionId) {
+
+        branchGroup.hidden = false;
+
+    }
+
+}
+
+
+// ==========================================
+// START LIVE REGISTRATION STATUS UPDATES
+// ==========================================
+
+function startRegistrationStatusUpdates() {
+
+    if (countdownInterval) {
+        clearInterval(countdownInterval);
+    }
+
+    updateRegistrationStatus();
+
+    countdownInterval = setInterval(function() {
+
+        updateRegistrationStatus();
+
+    }, 1000);
 
 }
 
@@ -273,6 +639,8 @@ async function loadPromotionBranches() {
 
         promotionBranches = [];
 
+        branchLoadedFor = null;
+
         if (
             !selectedPromotion ||
             !selectedPromotion.branchIds ||
@@ -288,7 +656,6 @@ async function loadPromotionBranches() {
             return false;
 
         }
-
 
         const branchesRef = collection(
             db,
@@ -326,7 +693,6 @@ async function loadPromotionBranches() {
 
         });
 
-
         if (promotionBranches.length === 0) {
 
             branchGroup.hidden = true;
@@ -339,12 +705,13 @@ async function loadPromotionBranches() {
 
         }
 
+        branchLoadedFor = selectedPromotion.promotionId;
+
         branchGroup.hidden = false;
 
         branchSelect.required = true;
 
         return true;
-
 
     } catch (error) {
 
@@ -364,6 +731,93 @@ async function loadPromotionBranches() {
 
 
 // ==========================================
+// HANDLE LIVE PROMOTION CHANGES
+// ==========================================
+
+function listenForPromotionChanges(promotionReference) {
+
+    if (promotionListener) {
+
+        promotionListener();
+
+        promotionListener = null;
+
+    }
+
+    promotionListener = onSnapshot(
+        promotionReference,
+        async function(snapshot) {
+
+            if (!snapshot.exists()) {
+
+                selectedPromotion = null;
+
+                registrationClosed = true;
+
+                branchGroup.hidden = true;
+
+                showMessage(
+                    "This promotion is no longer available."
+                );
+
+                return;
+
+            }
+
+            const promotion = snapshot.data();
+
+            selectedPromotion = {
+
+                ...selectedPromotion,
+
+                ...promotion,
+
+                promotionId: snapshot.id,
+
+                ref: snapshot.ref
+
+            };
+
+            updateRegistrationStatus();
+
+            const availability =
+                checkRegistrationAvailability(selectedPromotion);
+
+            if (availability.open) {
+
+                if (
+                    branchLoadedFor !== selectedPromotion.promotionId
+                ) {
+
+                    await loadPromotionBranches();
+
+                }
+
+            } else {
+
+                branchGroup.hidden = true;
+
+            }
+
+        },
+        function(error) {
+
+            console.error(
+                "Promotion live update error:",
+                error
+            );
+
+            showMessage(
+                "Could not receive promotion updates. Please refresh the page."
+            );
+
+        }
+    );
+
+}
+
+
+// ==========================================
 // LOOK UP PROMO ID
 // ==========================================
 
@@ -375,12 +829,11 @@ async function lookupPromotion() {
 
         if (!promoID) {
 
-            showMessage("Please enter your Promo ID.");
+            showMessage("Enter promo ID.");
 
             return false;
 
         }
-
 
         const promotionsQuery = query(
             collectionGroup(db, "promotions"),
@@ -389,98 +842,88 @@ async function lookupPromotion() {
 
         const promotionsSnap = await getDocs(promotionsQuery);
 
-
         if (promotionsSnap.empty) {
 
             selectedPromotion = null;
 
+            registrationClosed = true;
+
             branchGroup.hidden = true;
+
             countdownContainer.hidden = true;
 
+            if (promotionListener) {
+                promotionListener();
+                promotionListener = null;
+            }
+
             showMessage(
-                "This Promo ID does not exist. Please check the code."
+                "Promo ID not found. Please check the code."
             );
 
             return false;
 
         }
-
-
-        // PROMO IDS MUST BE UNIQUE
 
         if (promotionsSnap.size > 1) {
 
             selectedPromotion = null;
 
+            registrationClosed = true;
+
             branchGroup.hidden = true;
-            countdownContainer.hidden = true;
 
             showMessage(
-                "This Promo ID is duplicated. Please contact the organiser."
+                "Duplicated Promo ID. Please contact the organiser  ."
             );
+            if (promotionListener) {
+    promotionListener();
+    promotionListener = null;
+}
 
             return false;
 
         }
-
 
         const promotionDoc = promotionsSnap.docs[0];
 
         const promotion = promotionDoc.data();
 
-
-        const deadline = new Date(
-            promotion.registrationDeadline
-        );
-
-        if (Number.isNaN(deadline.getTime())) {
-
-            selectedPromotion = null;
-
-            showMessage(
-                "This promotion has an invalid registration deadline."
-            );
-
-            return false;
-
-        }
-
-
         selectedPromotion = {
+
+            ...promotion,
 
             promotionId: promotionDoc.id,
 
             sellerId: promotionDoc.ref.parent.parent.id,
 
-            promoID: promotion.promoID,
-
-            registrationDeadline:
-                promotion.registrationDeadline,
-
-            startingTime: promotion.startingTime,
+            ref: promotionDoc.ref,
 
             branchIds: promotion.branchIds || []
 
         };
 
+        // Start listening for seller changes.
 
-        // START COUNTDOWN
+        listenForPromotionChanges(promotionDoc.ref);
+        startRegistrationStatusUpdates();
 
-        startCountdown(promotion.registrationDeadline);
+        // Check current registration availability.
 
+        updateRegistrationStatus();
 
-        if (deadline.getTime() <= Date.now()) {
+        const availability =
+            checkRegistrationAvailability(selectedPromotion);
 
-            showMessage(
-                "Registration for this promotion has closed."
-            );
+        if (!availability.open) {
+
+            branchGroup.hidden = true;
+
+            showMessage(availability.reason);
 
             return false;
 
         }
-
-
-        // LOAD PARTICIPATING BRANCHES
 
         const branchesLoaded = await loadPromotionBranches();
 
@@ -488,6 +931,20 @@ async function lookupPromotion() {
             return false;
         }
 
+        // Check again in case the seller closed registration
+        // while branches were loading.
+
+        updateRegistrationStatus();
+
+        if (registrationClosed) {
+
+            showMessage(
+                "Registration closed. Come back later."
+            );
+
+            return false;
+
+        }
 
         showMessage(
             "Valid Promo ID! Select your preferred branch.",
@@ -495,7 +952,6 @@ async function lookupPromotion() {
         );
 
         return true;
-
 
     } catch (error) {
 
@@ -518,101 +974,51 @@ async function lookupPromotion() {
 
 
 // ==========================================
-// COMPLETE REGISTRATION AFTER EMAIL SIGN-IN
+// SAVE PENDING REGISTRATION DETAILS
 // ==========================================
 
-async function restoreRegistration(user) {
+function savePendingDetails() {
 
-    try {
+    const pendingData = {
 
-        const savedData = localStorage.getItem(
-            PENDING_REGISTRATION_KEY
-        );
+        fullName: nameInput.value.trim(),
 
-        if (!savedData) {
+        email: emailInput.value.trim().toLowerCase(),
 
-            showMessage(
-                "Your email is verified. Please enter your registration details to continue."
-            );
+        promoID: promoInput.value.trim().toUpperCase(),
 
-            return;
+        branchId: branchSelect.value
 
-        }
+    };
 
+    localStorage.setItem(
+        PENDING_REGISTRATION_KEY,
+        JSON.stringify(pendingData)
+    );
 
-        const pending = JSON.parse(savedData);
-
-
-        // CHECK VERIFIED EMAIL
-
-        if (!user.emailVerified) {
-
-            showMessage(
-                "Please verify your email before registering."
-            );
-
-            return;
-
-        }
+}
 
 
-        if (
-            user.email.toLowerCase() !==
-            pending.email.toLowerCase()
-        ) {
+// ==========================================
+// SEND EMAIL VERIFICATION
+// ==========================================
 
-            showMessage(
-                "The signed-in email does not match your registration email."
-            );
+async function sendVerificationEmail(user) {
 
-            return;
+    const returnUrl = new URL(window.location.href);
 
-        }
+    returnUrl.searchParams.set("verification", "success");
 
+    const actionCodeSettings = {
 
-        // RESTORE CUSTOMER DETAILS
+        url: returnUrl.toString()
 
-        emailInput.value = user.email;
+    };
 
-        emailInput.readOnly = true;
-
-        nameInput.value = pending.fullName;
-
-        promoInput.value = pending.promoID;
-
-        nameInput.readOnly = true;
-        promoInput.readOnly = true;
-
-
-        showMessage(
-            "Email verified successfully! Checking your promotion...",
-            true
-        );
-
-
-        // CHECK PROMOTION AND LOAD BRANCHES
-
-        const valid = await lookupPromotion();
-
-        if (!valid) {
-            return;
-        }
-
-
-        submitBtn.disabled = false;
-
-        submitBtn.textContent = "Complete Registration";
-
-
-    } catch (error) {
-
-        console.error("Registration restoration error:", error);
-
-        showMessage(
-            "Could not continue registration: " + error.message
-        );
-
-    }
+    await sendEmailVerification(
+        user,
+        actionCodeSettings
+    );
 
 }
 
@@ -621,103 +1027,127 @@ async function restoreRegistration(user) {
 // SAVE CUSTOMER REGISTRATION
 // ==========================================
 
-async function saveRegistration() {
+async function saveRegistration(user, pending) {
 
     try {
 
-        const customer = auth.currentUser;
-
-        if (!customer || !customer.emailVerified) {
+        if (!user || !user.emailVerified) {
 
             showMessage(
-                "Please verify your email before registering."
+                "verify your email first."
             );
 
-            return;
+            return false;
 
         }
 
+        if (
+            user.email.toLowerCase() !==
+            pending.email.toLowerCase()
+        ) {
 
-        const fullName = nameInput.value.trim();
+            showMessage(
+                "Email does not match."
+            );
 
-        const email = customer.email.toLowerCase();
-
-        const promoID = promoInput.value.trim().toUpperCase();
-
-
-        if (!fullName) {
-
-            showMessage("Please enter your full name.");
-
-            return;
+            return false;
 
         }
 
+        // Remember the branch selected by the customer.
 
-        if (!branchSelect.value) {
+const selectedBranchId = branchSelect.value;
 
-            showMessage("Please select your preferred branch.");
+// Re-check the promotion.
 
-            return;
+const valid = await lookupPromotion();
+
+if (!valid) {
+
+    updateRegistrationStatus();
+
+    return;
+
+}
+
+// Restore the customer's branch selection.
+
+branchSelect.value = selectedBranchId;
+
+if (
+    !selectedBranchId ||
+    !promotionBranches.some(function(branch) {
+        return branch.id === selectedBranchId;
+    })
+) {
+
+    showMessage(
+        "Branch not available. Select new branch."
+    );
+
+    updateRegistrationStatus();
+
+    return false;
+
+}
+        // Get the latest promotion data from Firestore.
+
+        const latestPromotionSnap = await getDoc(
+            selectedPromotion.ref
+        );
+
+        if (!latestPromotionSnap.exists()) {
+
+            showMessage(
+                "This promotion is no longer available."
+            );
+
+            return false;
 
         }
 
+        selectedPromotion = {
+
+            ...selectedPromotion,
+
+            ...latestPromotionSnap.data()
+
+        };
+
+        updateRegistrationStatus();
 
         if (registrationClosed) {
 
             showMessage(
-                "Registration for this promotion has closed."
+                "Registration is currently closed. Your registration has not been saved."
             );
 
-            return;
+            return false;
 
         }
 
+        // Confirm that the selected branch still participates.
 
         if (
-            !selectedPromotion ||
-            selectedPromotion.promoID !== promoID
+            !selectedPromotion.branchIds ||
+            !selectedPromotion.branchIds.includes(branchSelect.value)
         ) {
 
-            const valid = await lookupPromotion();
-
-            if (!valid) {
-
-                submitBtn.disabled = true;
-
-                return;
-
-            }
-
-        }
-
-
-        // CHECK DEADLINE AGAIN BEFORE SAVING
-
-        if (
-            new Date(
-                selectedPromotion.registrationDeadline
-            ).getTime() <= Date.now()
-        ) {
-
-            registrationClosed = true;
-
-            startCountdown(
-                selectedPromotion.registrationDeadline
+            showMessage(
+                "Your selected branch is no longer participating in this promotion."
             );
 
-            return;
+            return false;
 
         }
-
 
         const registrationData = {
 
-            customerId: customer.uid,
+            customerId: user.uid,
 
-            fullName: fullName,
+            fullName: pending.fullName,
 
-            email: email,
+            email: user.email.toLowerCase(),
 
             promoID: selectedPromotion.promoID,
 
@@ -733,31 +1163,27 @@ async function saveRegistration() {
 
         };
 
+        formLocked = true;
 
         submitBtn.disabled = true;
 
         submitBtn.textContent = "Saving Registration...";
-
 
         const documentReference = await addDoc(
             collection(db, "registrations"),
             registrationData
         );
 
-
         registrationSaved = true;
-
 
         localStorage.removeItem(
             PENDING_REGISTRATION_KEY
         );
 
-
         showMessage(
-            "Registration completed successfully!",
+            "Registration successful.",
             true
         );
-
 
         console.log(
             "Registration ID:",
@@ -766,12 +1192,12 @@ async function saveRegistration() {
 
         console.log(
             "Customer UID:",
-            customer.uid
+            user.uid
         );
-
 
         submitBtn.textContent = "Registration Completed";
 
+        return true;
 
     } catch (error) {
 
@@ -781,13 +1207,116 @@ async function saveRegistration() {
             "Could not save registration: " + error.message
         );
 
-        submitBtn.disabled = false;
+        formLocked = false;
 
-        submitBtn.textContent = "Complete Registration";
+        updateRegistrationStatus();
+
+        return false;
 
     }
 
 }
+
+
+// ==========================================
+// RESTORE REGISTRATION AFTER EMAIL VERIFICATION
+// ==========================================
+
+async function restoreRegistration(user) {
+
+    try {
+
+        await reload(user);
+
+        const currentUser = auth.currentUser;
+
+        if (!currentUser) {
+            return;
+        }
+
+        const savedData = localStorage.getItem(
+            PENDING_REGISTRATION_KEY
+        );
+
+        if (!savedData) {
+            return;
+        }
+
+        const pending = JSON.parse(savedData);
+
+        if (
+            currentUser.email.toLowerCase() !==
+            pending.email.toLowerCase()
+        ) {
+
+            showMessage(
+                "The signed-in email does not match your registration email."
+            );
+
+            return;
+
+        }
+
+        emailInput.value = currentUser.email;
+
+        nameInput.value = pending.fullName;
+
+        promoInput.value = pending.promoID;
+
+        nameInput.readOnly = true;
+
+        emailInput.readOnly = true;
+
+        promoInput.readOnly = true;
+
+        if (!currentUser.emailVerified) {
+
+            formLocked = true;
+
+            showMessage(
+                "Email not verified. Please check your inbox."
+            );
+
+            submitBtn.disabled = true;
+
+            submitBtn.textContent = "Verify Your Email";
+
+            return;
+
+        }
+
+        showMessage(
+            "Email verified! Completing your registration...",
+            true
+        );
+
+        await saveRegistration(currentUser, pending);
+
+    } catch (error) {
+
+        console.error(
+            "Registration restoration error:",
+            error
+        );
+
+        showMessage(
+            "Could not continue registration: " + error.message
+        );
+
+    }
+
+}
+
+
+// ==========================================
+// CHECK PROMO ID WHEN CUSTOMER LEAVES FIELD
+// ==========================================
+
+promoInput.addEventListener("change", async function() {
+
+    await lookupPromotion();
+
+});
 
 
 // ==========================================
@@ -798,160 +1327,233 @@ registerForm.addEventListener("submit", async function(event) {
 
     event.preventDefault();
 
-    if (registrationSaved) {
+    if (registrationSaved || formLocked) {
         return;
-    }
-
-    const enteredEmail =
-        emailInput.value.trim().toLowerCase();
-
-    const currentUser = auth.currentUser;
-
-    // SEND EMAIL LINK IF CUSTOMER IS NOT SIGNED IN
-    // OR THE SIGNED-IN EMAIL IS DIFFERENT
-
-    if (
-        !currentUser ||
-        !currentUser.email ||
-        currentUser.email.toLowerCase() !== enteredEmail
-    ) {
-
-        await sendEmailLink();
-
-        return;
-
-    }
-
-    // CUSTOMER IS SIGNED IN AND VERIFIED
-
-    if (!currentUser.emailVerified) {
-
-        showMessage(
-            "Please verify your email before continuing."
-        );
-
-        return;
-
-    }
-
-    await saveRegistration();
-
-});
-
-
-// ==========================================
-// HANDLE EMAIL LINK SIGN-IN
-// ==========================================
-
-async function handleEmailLink() {
-
-    if (!isSignInWithEmailLink(auth, window.location.href)) {
-        return false;
     }
 
     try {
 
-        let email = localStorage.getItem(
-            "qlessEmailForSignIn"
-        );
+        const fullName = nameInput.value.trim();
 
+        const email = emailInput.value.trim().toLowerCase();
 
-        // ASK FOR EMAIL IF LINK WAS OPENED ON ANOTHER DEVICE
+        const password = passwordInput.value;
 
-        if (!email) {
+        const confirmPassword = confirmPasswordInput.value;
 
-            email = window.prompt(
-                "Please enter the email address where you received the sign-in link:"
-            );
+        if (!fullName) {
+
+            showMessage("Please enter your full name.");
+
+            return;
 
         }
 
+        if (!emailInput.checkValidity() || !email) {
 
-        if (!email) {
+            showMessage("Invalid email address.");
+
+            return;
+
+        }
+
+        if (password.length < 6) {
 
             showMessage(
-                "Email address is required to complete sign-in."
+                "Password must be at least 6 characters long."
             );
 
-            return true;
+            return;
 
         }
 
+        if (password !== confirmPassword) {
 
-        const result = await signInWithEmailLink(
-            auth,
-            email.trim().toLowerCase(),
-            window.location.href
-        );
+            showMessage("Your passwords do not match.");
 
+            return;
 
-        localStorage.removeItem("qlessEmailForSignIn");
+        }
 
+        submitBtn.disabled = true;
 
-        // REMOVE EMAIL LINK PARAMETERS FROM ADDRESS
+        submitBtn.textContent = "Checking Promotion...";
 
-        window.history.replaceState(
-            {},
-            document.title,
-            window.location.pathname
-        );
+        submitBtn.disabled = true;
 
+submitBtn.textContent = "Checking Promotion...";
 
-        await restoreRegistration(result.user);
+// Remember the selected branch before looking up the promotion.
 
-        return true;
+const selectedBranchId = branchSelect.value;
 
+// Re-check the promotion.
 
-    } catch (error) {
+const valid = await lookupPromotion();
 
-        console.error("Email sign-in error:", error);
+if (!valid) {
 
-        showMessage(
-            "Could not verify your email link: " + error.message
-        );
+    updateRegistrationStatus();
 
-        return true;
-
-    }
+    return;
 
 }
 
+// Restore the selected branch.
 
-// ==========================================
-// SAVE EMAIL BEFORE SENDING LINK
-// ==========================================
+branchSelect.value = selectedBranchId;
 
-const originalSendEmailLink = sendEmailLink;
+// Confirm that the branch is still available.
+
+if (
+    !selectedBranchId ||
+    !promotionBranches.some(function(branch) {
+        return branch.id === selectedBranchId;
+    })
+) {
+
+    showMessage(
+        "Select a branch."
+    );
+
+    updateRegistrationStatus();
+
+    return;
+
+}
+        if (registrationClosed) {
+
+            showMessage(
+                "Registration for this promotion has closed."
+            );
+
+            updateRegistrationStatus();
+
+            return;
+
+        }
+
+        savePendingDetails();
+
+        let user = auth.currentUser;
+
+        // REUSE AN EXISTING ACCOUNT IF IT MATCHES
+
+        if (
+            user &&
+            user.email &&
+            user.email.toLowerCase() === email
+        ) {
+
+            await reload(user);
+
+            user = auth.currentUser;
+
+            if (user.emailVerified) {
+
+                await saveRegistration(user, {
+
+                    fullName,
+
+                    email,
+
+                    promoID: promoInput.value.trim().toUpperCase(),
+
+                    branchId: branchSelect.value
+
+                });
+
+                return;
+
+            }
+
+        } else {
+
+            // CREATE A NEW EMAIL/PASSWORD ACCOUNT
+
+            submitBtn.textContent = "Creating Account...";
+
+            const result = await createUserWithEmailAndPassword(
+                auth,
+                email,
+                password
+            );
+
+            user = result.user;
+
+        }
+
+        // SAVE DETAILS AGAIN BEFORE SENDING EMAIL
+
+        savePendingDetails();
+
+        formLocked = true;
+
+        submitBtn.textContent = "Sending Verification Email...";
+
+        await sendVerificationEmail(user);
+
+        showMessage(
+    "Verification email sent. Check your inbox.",
+    true
+);
+
+        submitBtn.textContent = "Verification Email Sent";
+
+        submitBtn.disabled = true;
+
+        nameInput.readOnly = true;
+
+        emailInput.readOnly = true;
+
+        promoInput.readOnly = true;
+
+        branchSelect.disabled = true;
+
+    } catch (error) {
+
+        console.error("Registration error:", error);
+
+        let errorText = error.message;
+
+        if (error.code === "auth/email-already-in-use") {
+
+            errorText =
+                "Email already registered.";
+
+        } else if (error.code === "auth/weak-password") {
+
+            errorText =
+                "Password is too weak.";
+
+        } else if (error.code === "auth/invalid-email") {
+
+            errorText =
+                "Invalid email address.";
+
+        }
+
+        showMessage(errorText);
+
+        formLocked = false;
+
+        updateRegistrationStatus();
+
+    }
+
+});
 
 
 // ==========================================
 // INITIALIZE CUSTOMER REGISTRATION
 // ==========================================
 
-async function initializeRegistration() {
+onAuthStateChanged(auth, async function(user) {
 
-    const emailLinkHandled = await handleEmailLink();
+    if (user) {
 
-    if (emailLinkHandled) {
-        return;
+        await restoreRegistration(user);
+
     }
 
-
-    onAuthStateChanged(auth, async function(user) {
-
-        if (user && user.emailVerified) {
-
-            await restoreRegistration(user);
-
-        }
-
-    });
-
-}
-
-
-// ==========================================
-// START
-// ==========================================
-
-initializeRegistration();
+});

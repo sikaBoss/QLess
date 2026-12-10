@@ -1,9 +1,172 @@
 
 // ==========================================
-// QLESS - TICKET SCHEDULER
+// QLESS - MULTI-DAY TICKET SCHEDULER
 // ==========================================
 
-export function generateGroupSchedule(promotion) {
+// Convert YYYY-MM-DD into a local date.
+// This avoids UTC date shifts when creating service dates.
+
+function createLocalDate(dateString) {
+
+    const parts = dateString.split("-").map(Number);
+
+    if (parts.length !== 3) {
+        throw new Error("Invalid promotion date.");
+    }
+
+    return new Date(
+        parts[0],
+        parts[1] - 1,
+        parts[2],
+        0, 0, 0, 0
+    );
+
+}
+
+
+// Convert a Date into YYYY-MM-DD using local time.
+
+function formatLocalDate(date) {
+
+    const year = date.getFullYear();
+
+    const month = String(
+        date.getMonth() + 1
+    ).padStart(2, "0");
+
+    const day = String(
+        date.getDate()
+    ).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+
+}
+
+
+// Add a number of calendar days to a YYYY-MM-DD date.
+
+function addCalendarDays(dateString, numberOfDays) {
+
+    const date = createLocalDate(dateString);
+
+    date.setDate(date.getDate() + numberOfDays);
+
+    return formatLocalDate(date);
+
+}
+
+
+// Get the local calendar date on which a customer registered.
+
+function getRegistrationDate(registration) {
+
+    const registeredAt = registration.registeredAt;
+
+    if (!registeredAt) {
+        return null;
+    }
+
+    if (typeof registeredAt.toDate === "function") {
+        return formatLocalDate(registeredAt.toDate());
+    }
+
+    if (registeredAt instanceof Date) {
+        return formatLocalDate(registeredAt);
+    }
+
+    if (typeof registeredAt === "number") {
+        return formatLocalDate(new Date(registeredAt));
+    }
+
+    return null;
+
+}
+
+
+// ==========================================
+// DETERMINE CUSTOMER SERVICE DATE
+// ==========================================
+
+export function getCustomerServiceDate(
+    registration,
+    promotion
+) {
+
+    const registrationDate =
+        getRegistrationDate(registration);
+
+    if (!registrationDate) {
+        return null;
+    }
+
+    const promotionStartDate =
+        promotion.promotionStartDate;
+
+    const promotionDays =
+        Number(promotion.promotionDays);
+
+    if (
+        !promotionStartDate ||
+        !Number.isInteger(promotionDays) ||
+        promotionDays < 1
+    ) {
+        throw new Error("Invalid promotion date settings.");
+    }
+
+    const lastServiceDate = addCalendarDays(
+        promotionStartDate,
+        promotionDays - 1
+    );
+
+
+    // Registrations before the promotion starts
+    // are assigned to the first service day.
+
+    if (registrationDate < promotionStartDate) {
+        return promotionStartDate;
+    }
+
+
+    // Under this policy, registration stops
+    // when the promotion begins.
+
+    if (promotion.registrationEndPolicy === "promotionStart") {
+        return null;
+    }
+
+
+    // Under this policy, customers can register
+    // on each service day for the NEXT service day.
+    // The final service day has no next day.
+
+    if (promotion.registrationEndPolicy === "lastButOneDay") {
+
+        if (registrationDate >= lastServiceDate) {
+            return null;
+        }
+
+        const nextServiceDate = addCalendarDays(
+            registrationDate,
+            1
+        );
+
+        return nextServiceDate;
+
+    }
+
+    throw new Error("Invalid registration end policy.");
+
+}
+
+
+// ==========================================
+// GENERATE GROUP SCHEDULE FOR ONE SERVICE DAY
+// ==========================================
+
+export function generateGroupSchedule(
+    promotion,
+    serviceDate = null
+) {
 
     const {
         startingTime,
@@ -17,24 +180,21 @@ export function generateGroupSchedule(promotion) {
     } = promotion;
 
 
-    // ==========================================
-    // VALIDATE PROMOTION SETTINGS
-    // ==========================================
-
-    const start = new Date(startingTime);
-    const end = new Date(endingTime);
+    // Validate service times.
 
     if (
-        Number.isNaN(start.getTime()) ||
-        Number.isNaN(end.getTime()) ||
-        end <= start
+        !startingTime ||
+        !endingTime ||
+        !/^\d{2}:\d{2}$/.test(startingTime) ||
+        !/^\d{2}:\d{2}$/.test(endingTime) ||
+        endingTime <= startingTime
     ) {
         throw new Error("Invalid promotion service times.");
     }
 
     if (
-        !Number.isFinite(hoursPerGroup) ||
-        hoursPerGroup <= 0
+        !Number.isFinite(Number(hoursPerGroup)) ||
+        Number(hoursPerGroup) <= 0
     ) {
         throw new Error("Invalid hours per group.");
     }
@@ -48,8 +208,8 @@ export function generateGroupSchedule(promotion) {
     if (
         includeBreak &&
         (
-            !Number.isFinite(breakDuration) ||
-            breakDuration < 1
+            !Number.isFinite(Number(breakDuration)) ||
+            Number(breakDuration) < 1
         )
     ) {
         throw new Error("Invalid break duration.");
@@ -59,32 +219,51 @@ export function generateGroupSchedule(promotion) {
         includeBreak &&
         breakFrequency === "afterGroups" &&
         (
-            !Number.isInteger(groupsBeforeBreak) ||
-            groupsBeforeBreak < 2
+            !Number.isInteger(Number(groupsBeforeBreak)) ||
+            Number(groupsBeforeBreak) < 2
         )
     ) {
         throw new Error("Invalid groups before break.");
     }
 
 
-    // ==========================================
-    // CONVERT DURATIONS TO MILLISECONDS
-    // ==========================================
+    // Use the supplied service date.
+    // If no date is supplied, use today's local date.
+
+    const dateString = serviceDate ||
+        formatLocalDate(new Date());
+
+    const serviceDay = createLocalDate(dateString);
+
+    const [startHour, startMinute] =
+        startingTime.split(":").map(Number);
+
+    const [endHour, endMinute] =
+        endingTime.split(":").map(Number);
+
+    const start = new Date(serviceDay);
+
+    start.setHours(startHour, startMinute, 0, 0);
+
+    const end = new Date(serviceDay);
+
+    end.setHours(endHour, endMinute, 0, 0);
+
+
+    // Convert durations to milliseconds.
 
     const groupDuration =
-        hoursPerGroup * 60 * 60 * 1000;
+        Number(hoursPerGroup) * 60 * 60 * 1000;
 
     const breakTime = includeBreak
-        ? breakDuration * 60 * 1000
+        ? Number(breakDuration) * 60 * 1000
         : 0;
 
     const arrivalOffset =
         (arrivalMinutesBefore ?? 20) * 60 * 1000;
 
 
-    // ==========================================
-    // GENERATE GROUP SCHEDULE
-    // ==========================================
+    // Generate groups.
 
     const groups = [];
 
@@ -92,18 +271,12 @@ export function generateGroupSchedule(promotion) {
 
     let groupNumber = 1;
 
-    while (true) {
+    while (currentTime < end.getTime()) {
 
         const serviceStart = currentTime;
 
         const serviceEnd =
             serviceStart + groupDuration;
-
-        // Only prevent a group from starting at or after closing time.
-
-if (serviceStart >= end.getTime()) {
-    break;
-}
 
         const arrivalTime =
             serviceStart - arrivalOffset;
@@ -111,6 +284,8 @@ if (serviceStart >= end.getTime()) {
         groups.push({
 
             groupNumber: groupNumber,
+
+            serviceDate: dateString,
 
             serviceStart: new Date(serviceStart),
 
@@ -121,9 +296,7 @@ if (serviceStart >= end.getTime()) {
         });
 
 
-        // ==========================================
-        // CALCULATE NEXT GROUP START
-        // ==========================================
+        // Determine whether a break is needed.
 
         let shouldTakeBreak = false;
 
@@ -133,12 +306,10 @@ if (serviceStart >= end.getTime()) {
 
                 shouldTakeBreak = true;
 
-            } else if (
-                breakFrequency === "afterGroups"
-            ) {
+            } else if (breakFrequency === "afterGroups") {
 
                 shouldTakeBreak =
-                    groupNumber % groupsBeforeBreak === 0;
+                    groupNumber % Number(groupsBeforeBreak) === 0;
 
             }
 
@@ -147,15 +318,12 @@ if (serviceStart >= end.getTime()) {
         currentTime = serviceEnd;
 
         if (shouldTakeBreak) {
-
             currentTime += breakTime;
-
         }
 
         groupNumber++;
 
     }
-
 
     return groups;
 
@@ -173,8 +341,8 @@ export function assignCustomersToGroups(
 ) {
 
     if (
-        !Number.isInteger(customersPerGroup) ||
-        customersPerGroup < 1
+        !Number.isInteger(Number(customersPerGroup)) ||
+        Number(customersPerGroup) < 1
     ) {
         throw new Error("Invalid customers per group.");
     }
@@ -189,7 +357,7 @@ export function assignCustomersToGroups(
 
         for (
             let i = 0;
-            i < customersPerGroup;
+            i < Number(customersPerGroup);
             i++
         ) {
 
@@ -202,6 +370,8 @@ export function assignCustomersToGroups(
                 customer: customers[customerIndex],
 
                 groupNumber: group.groupNumber,
+
+                serviceDate: group.serviceDate,
 
                 serviceStart: group.serviceStart,
 
@@ -230,77 +400,163 @@ export function assignCustomersToGroups(
 
     }
 
-
     return {
-
         assignments,
-
         unassignedCustomers
-
     };
 
 }
 
+
 // ==========================================
-// SCHEDULE CUSTOMERS SEPARATELY BY BRANCH
+// SCHEDULE CUSTOMERS BY BRANCH AND SERVICE DATE
 // ==========================================
 
 export function scheduleRegistrationsByBranch(
     registrations,
     promotion
 ) {
+
     const branchResults = [];
 
-    // Get all participating branches
+    if (
+        !Array.isArray(promotion.branchIds) ||
+        promotion.branchIds.length === 0
+    ) {
+        throw new Error("No participating branches found.");
+    }
+
+    if (
+        !promotion.promotionStartDate ||
+        !Number.isInteger(Number(promotion.promotionDays)) ||
+        Number(promotion.promotionDays) < 1
+    ) {
+        throw new Error("Invalid promotion duration.");
+    }
+
+
+    // Process each branch independently.
+
     for (const branchId of promotion.branchIds) {
 
-        // Get only customers registered for this branch
         const branchCustomers = registrations.filter(
             customer => customer.branchId === branchId
         );
 
-        // Arrange customers in First-Come, First-Served order
-        branchCustomers.sort((a, b) => {
 
-    const timeA = a.registeredAt?.toMillis?.() ?? 0;
-    const timeB = b.registeredAt?.toMillis?.() ?? 0;
+        // Assign each registration to its intended service date.
 
-    return timeA - timeB;
-});
+        const customersByDate = {};
 
-        // Generate an independent schedule for this branch
-        const groups = generateGroupSchedule(promotion);
+        for (const customer of branchCustomers) {
 
-        // Assign customers to this branch's groups
-        const result = assignCustomersToGroups(
-            branchCustomers,
-            groups,
-            promotion.customersPerGroup
-        );
+            const serviceDate = getCustomerServiceDate(
+                customer,
+                promotion
+            );
 
-        branchResults.push({
-            branchId: branchId,
-            totalRegistrations: branchCustomers.length,
-            assignments: result.assignments,
-            unassignedCustomers: result.unassignedCustomers
-        });
+            if (!serviceDate) {
+                continue;
+            }
+
+            if (!customersByDate[serviceDate]) {
+                customersByDate[serviceDate] = [];
+            }
+
+            customersByDate[serviceDate].push(customer);
+
+        }
+
+
+        // Sort registrations by registration time (FCFS).
+
+        for (const serviceDate of Object.keys(customersByDate)) {
+
+            customersByDate[serviceDate].sort(function(a, b) {
+
+                const timeA =
+                    a.registeredAt?.toMillis?.() ?? 0;
+
+                const timeB =
+                    b.registeredAt?.toMillis?.() ?? 0;
+
+                return timeA - timeB;
+
+            });
+
+        }
+
+
+        // Generate a separate schedule for every service date.
+
+        for (
+            let day = 0;
+            day < Number(promotion.promotionDays);
+            day++
+        ) {
+
+            const serviceDate = addCalendarDays(
+                promotion.promotionStartDate,
+                day
+            );
+
+            const customers =
+                customersByDate[serviceDate] || [];
+
+            if (customers.length === 0) {
+                continue;
+            }
+
+            const groups = generateGroupSchedule(
+                promotion,
+                serviceDate
+            );
+
+            const result = assignCustomersToGroups(
+                customers,
+                groups,
+                Number(promotion.customersPerGroup)
+            );
+
+            branchResults.push({
+
+                branchId: branchId,
+
+                serviceDate: serviceDate,
+
+                totalRegistrations: customers.length,
+
+                assignments: result.assignments,
+
+                unassignedCustomers: result.unassignedCustomers
+
+            });
+
+        }
+
     }
 
     return branchResults;
+
 }
+
 
 // ==========================================
 // GENERATE FIVE-CHARACTER TICKET NUMBER
+// EXACTLY 3 LETTERS AND 2 DIGITS
 // ==========================================
 
 export function generateTicketNumber() {
 
     const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
     const digits = "0123456789";
 
     const characters = [];
 
-    // Generate exactly 3 letters
+
+    // Generate exactly 3 letters.
+
     for (let i = 0; i < 3; i++) {
 
         const index = Math.floor(
@@ -308,9 +564,12 @@ export function generateTicketNumber() {
         );
 
         characters.push(letters[index]);
+
     }
 
-    // Generate exactly 2 digits
+
+    // Generate exactly 2 digits.
+
     for (let i = 0; i < 2; i++) {
 
         const index = Math.floor(
@@ -318,16 +577,23 @@ export function generateTicketNumber() {
         );
 
         characters.push(digits[index]);
+
     }
 
-    // Mix the letters and digits
+
+    // Shuffle the five characters.
+
     for (let i = characters.length - 1; i > 0; i--) {
 
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(
+            Math.random() * (i + 1)
+        );
 
         [characters[i], characters[j]] =
             [characters[j], characters[i]];
+
     }
 
     return characters.join("");
+
 }

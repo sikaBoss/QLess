@@ -379,3 +379,112 @@ a {
         font-size: 29px;
     }
 }
+.password-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.password-wrapper input {
+    width: 100%;
+    padding-right: 48px;
+}
+
+.toggle-password {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+
+    width: 30px;
+    min-height: 30px;
+    height: 30px;
+
+    padding: 4px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: #64748b;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    cursor: pointer;
+    z-index: 5;
+}
+
+.toggle-password:hover {
+    background: #edf6ff;
+    color: #1769aa;
+}
+
+.toggle-password:active {
+    transform: translateY(-50%);
+}
+
+.toggle-password svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+.ticket-check-link {
+    text-align: center;
+    margin-top: 25px;
+}
+
+.secondary-btn {
+    margin-top: 10px;
+    padding: 12px 20px;
+    border: 1px solid #1769aa;
+    border-radius: 8px;
+    background: white;
+    color: #1769aa;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.secondary-btn:hover {
+    background: #1769aa;
+    color: white;
+}
+/* REGISTRATION COUNTDOWN */
+
+#countdownContainer {
+    display: block;
+    width: 100%;
+    margin: 25px 0;
+    padding: 20px;
+    text-align: center;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+}
+
+#countdownLabel {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1769aa;
+    margin-bottom: 10px;
+}
+
+#countdownTimer {
+    font-size: 32px;
+    font-weight: 800;
+    color: #1769aa;
+    letter-spacing: 2px;
+    margin: 8px 0;
+}
+
+#countdownStatus {
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+#countdownContainer[hidden] {
+    display: none;
+}

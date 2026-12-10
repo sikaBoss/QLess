@@ -35,6 +35,42 @@ import {
     generateTicketNumber
 } from "./ticket-scheduler.js";
 
+// ==========================================
+// DASHBOARD NOTIFICATION MESSAGE
+// ==========================================
+
+function showDashboardMessage(message, type = "success") {
+
+    const messageBox = document.getElementById("dashboardMessage");
+
+    if (!messageBox) {
+        console.error(message);
+        return;
+    }
+
+    messageBox.textContent = message;
+    messageBox.hidden = false;
+
+    messageBox.style.padding = "12px 16px";
+    messageBox.style.marginBottom = "15px";
+    messageBox.style.borderRadius = "8px";
+    messageBox.style.fontWeight = "500";
+
+    if (type === "success") {
+
+        messageBox.style.background = "#e8f5e9";
+        messageBox.style.color = "#2e7d32";
+        messageBox.style.border = "1px solid #a5d6a7";
+
+    } else {
+
+        messageBox.style.background = "#ffebee";
+        messageBox.style.color = "#c62828";
+        messageBox.style.border = "1px solid #ef9a9a";
+
+    }
+
+}
 
 // ==========================================
 // SELLER AUTHENTICATION
@@ -54,7 +90,10 @@ onAuthStateChanged(auth, async function(user) {
 
         if (!sellerSnap.exists() || sellerSnap.data().role !== "seller") {
 
-            alert("Access denied. Seller account not found.");
+            showDashboardMessage(
+    "Access denied. Seller account not found.",
+    "error"
+);
 
             await signOut(auth);
 
@@ -320,6 +359,80 @@ const groupsBeforeBreakInput =
             updateBreakFrequency
         );
 
+        const editPromotionModal =
+    document.getElementById("editPromotionModal");
+
+const editBranchModal =
+    document.getElementById("editBranchModal");
+
+const editPromotionForm =
+    document.getElementById("editPromotionForm");
+
+const editBranchForm =
+    document.getElementById("editBranchForm");
+
+let selectedPromotionId = null;
+let selectedBranchId = null;
+
+
+// ==========================================
+// PROMOTION BREAK SETTINGS
+// ==========================================
+
+const editIncludeBreak =
+    document.getElementById("editIncludeBreak");
+
+const editBreakSettings =
+    document.getElementById("editBreakSettings");
+
+const editBreakFrequency =
+    document.getElementById("editBreakFrequency");
+
+const editGroupsBeforeBreakGroup =
+    document.getElementById("editGroupsBeforeBreakGroup");
+
+const editBreakDuration =
+    document.getElementById("editBreakDuration");
+
+const editGroupsBeforeBreak =
+    document.getElementById("editGroupsBeforeBreak");
+
+
+function updateEditBreakSettings() {
+
+    editBreakSettings.hidden = !editIncludeBreak.checked;
+
+    editBreakDuration.required = editIncludeBreak.checked;
+
+    if (
+        editIncludeBreak.checked &&
+        editBreakFrequency.value === "afterGroups"
+    ) {
+
+        editGroupsBeforeBreakGroup.hidden = false;
+        editGroupsBeforeBreak.required = true;
+
+    } else {
+
+        editGroupsBeforeBreakGroup.hidden = true;
+        editGroupsBeforeBreak.required = false;
+
+    }
+
+}
+
+
+editIncludeBreak.addEventListener(
+    "change",
+    updateEditBreakSettings
+);
+
+editBreakFrequency.addEventListener(
+    "change",
+    updateEditBreakSettings
+);
+
+
 
         // ==========================================
         // LOAD BRANCHES
@@ -372,82 +485,30 @@ const groupsBeforeBreakInput =
 
                     // EDIT BRANCH
 
-                    const editButton = document.createElement("button");
+const editButton = document.createElement("button");
 
-                    editButton.type = "button";
-                    editButton.textContent = "Edit";
-                    editButton.className = "primary-btn";
+editButton.type = "button";
+editButton.textContent = "Edit";
+editButton.className = "primary-btn";
 
-                    editButton.addEventListener("click", async function() {
+editButton.addEventListener("click", function() {
 
-                        const newName = prompt(
-                            "Enter branch name:",
-                            branch.branchName
-                        );
+    selectedBranchId = branchDoc.id;
 
-                        if (newName === null) return;
+    document.getElementById("editBranchName").value =
+        branch.branchName || "";
 
-                        const newAddress = prompt(
-                            "Enter branch address:",
-                            branch.branchAddress
-                        );
+    document.getElementById("editBranchAddress").value =
+        branch.branchAddress || "";
 
-                        if (newAddress === null) return;
+    document.getElementById("editBranchCapacity").value =
+        branch.branchCapacity || "";
 
-                        const newCapacity = prompt(
-                            "Enter branch capacity:",
-                            branch.branchCapacity
-                        );
+    document.getElementById("editBranchMessage").textContent = "";
 
-                        if (newCapacity === null) return;
+    editBranchModal.hidden = false;
 
-                        const capacityNumber = Number(newCapacity);
-
-                        if (
-                            !newName.trim() ||
-                            !newAddress.trim() ||
-                            !Number.isInteger(capacityNumber) ||
-                            capacityNumber < 1
-                        ) {
-
-                            alert("Please enter valid branch details.");
-
-                            return;
-                        }
-
-                        try {
-
-                            await updateDoc(
-                                doc(
-                                    db,
-                                    "sellers",
-                                    user.uid,
-                                    "branches",
-                                    branchDoc.id
-                                ),
-                                {
-                                    branchName: newName.trim(),
-                                    branchAddress: newAddress.trim(),
-                                    branchCapacity: capacityNumber
-                                }
-                            );
-
-                            alert("Branch updated successfully!");
-
-                            await loadBranches();
-                            await loadBranchCheckboxes();
-
-                        } catch (error) {
-
-                            console.error(error);
-
-                            alert(
-                                "Could not update branch: " + error.message
-                            );
-
-                        }
-
-                    });
+});
 
 
                     // DELETE BRANCH
@@ -479,7 +540,7 @@ const groupsBeforeBreakInput =
                                 )
                             );
 
-                            alert("Branch deleted successfully!");
+                            showDashboardMessage("Branch deleted successfully!");
 
                             await loadBranches();
                             await loadBranchCheckboxes();
@@ -488,8 +549,9 @@ const groupsBeforeBreakInput =
 
                             console.error(error);
 
-                            alert(
-                                "Could not delete branch: " + error.message
+                            showDashboardMessage(
+                                "Could not delete branch: " + error.message,
+                                "error"
                             );
 
                         }
@@ -604,8 +666,6 @@ const groupsBeforeBreakInput =
 
                 console.error("Clipboard error:", error);
 
-                window.prompt("Copy this text:", textToCopy);
-
                 return false;
 
             }
@@ -613,458 +673,275 @@ const groupsBeforeBreakInput =
         }
 
 
-        // ==========================================
-        // LOAD SAVED PROMOTIONS
-        // ==========================================
+      
+// ==========================================
+// LOAD SAVED PROMOTIONS
+// ==========================================
 
-        async function loadPromotions() {
+async function loadPromotions() {
 
-            const allPromotions =
-                document.getElementById("allPromotions");
+    const allPromotions =
+        document.getElementById("allPromotions");
 
-            const recentPromotions =
-                document.getElementById("recentPromotions");
+    const recentPromotions =
+        document.getElementById("recentPromotions");
 
-            const totalPromotions =
-                document.getElementById("totalPromotions");
+    const totalPromotions =
+        document.getElementById("totalPromotions");
 
-            try {
+    try {
 
-                const promotionsRef = collection(
-                    db,
-                    "sellers",
-                    user.uid,
-                    "promotions"
-                );
+        const promotionsRef = collection(
+            db,
+            "sellers",
+            user.uid,
+            "promotions"
+        );
 
-                const promotionsSnap = await getDocs(promotionsRef);
+        const promotionsSnap = await getDocs(promotionsRef);
 
-                const branchesRef = collection(
-                    db,
-                    "sellers",
-                    user.uid,
-                    "branches"
-                );
+        const branchesRef = collection(
+            db,
+            "sellers",
+            user.uid,
+            "branches"
+        );
 
-                const branchesSnap = await getDocs(branchesRef);
+        const branchesSnap = await getDocs(branchesRef);
 
-                const branchNames = {};
+        const branchNames = {};
 
-                branchesSnap.forEach(function(branchDoc) {
+        branchesSnap.forEach(function(branchDoc) {
 
-                    branchNames[branchDoc.id] =
-                        branchDoc.data().branchName;
+            branchNames[branchDoc.id] =
+                branchDoc.data().branchName;
 
-                });
+        });
 
-                totalPromotions.textContent = promotionsSnap.size;
+        totalPromotions.textContent = promotionsSnap.size;
 
-                allPromotions.innerHTML = "";
-                recentPromotions.innerHTML = "";
+        allPromotions.innerHTML = "";
+        recentPromotions.innerHTML = "";
 
-                if (promotionsSnap.empty) {
+        if (promotionsSnap.empty) {
 
-                    allPromotions.innerHTML =
-                        "<p>No promotions created yet.</p>";
+            allPromotions.innerHTML =
+                "<p>No promotions created yet.</p>";
 
-                    recentPromotions.innerHTML =
-                        "<p>No promotions created yet.</p>";
+            recentPromotions.innerHTML =
+                "<p>No promotions created yet.</p>";
 
-                    return;
+            return;
+        }
+
+        promotionsSnap.forEach(function(promotionDoc) {
+
+            const promotion = promotionDoc.data();
+
+            const branchIds = Array.isArray(promotion.branchIds)
+                ? promotion.branchIds
+                : [];
+
+            const branchList = branchIds.map(function(branchId) {
+
+                return branchNames[branchId] || "Unknown branch";
+
+            }).join(", ");
+
+            // REGISTRATION SETTINGS
+
+            const registrationMode =
+                promotion.registrationMode || "automatic";
+
+            const manualStatus =
+                promotion.manualRegistrationOverride || "closed";
+
+            const endPolicy =
+                promotion.registrationEndPolicy || "promotionStart";
+
+            const endPolicyText =
+                endPolicy === "lastButOneDay"
+                    ? "Ends on the last-but-one service day"
+                    : "Ends when promotion starts";
+
+            // PROMOTION CARD
+
+            const card = document.createElement("div");
+
+            card.className = "stat-card";
+
+            const name = document.createElement("h3");
+
+            name.textContent = promotion.promotionName;
+
+            const promoID = document.createElement("p");
+
+            promoID.textContent =
+                "Promo ID: " + promotion.promoID;
+
+            const registrationStart = document.createElement("p");
+
+            registrationStart.textContent =
+                "Registration Starts: " +
+                (promotion.registrationStartDate || "Not set");
+
+            const registrationHours = document.createElement("p");
+
+            registrationHours.textContent =
+                "Daily Registration Hours: " +
+                (promotion.registrationOpeningTime || "07:00") +
+                " - " +
+                (promotion.registrationClosingTime || "16:00");
+
+            const promotionStart = document.createElement("p");
+
+            promotionStart.textContent =
+                "First Service Date: " +
+                (promotion.promotionStartDate || "Not set");
+
+            const promotionDays = document.createElement("p");
+
+            promotionDays.textContent =
+                "Number of Service Days: " +
+                (promotion.promotionDays || 3);
+
+            const startingTime = document.createElement("p");
+
+            startingTime.textContent =
+                "Daily Service Starts: " +
+                (promotion.startingTime || "Not set");
+
+            const endingTime = document.createElement("p");
+
+            endingTime.textContent =
+                "Daily Service Ends: " +
+                (promotion.endingTime || "Not set");
+
+            const registrationPolicy = document.createElement("p");
+
+            registrationPolicy.textContent =
+                "Registration End Policy: " + endPolicyText;
+
+            const registrationStatus = document.createElement("p");
+
+            if (registrationMode === "manual") {
+
+                registrationStatus.textContent =
+                    "Registration Mode: Manual (" +
+                    manualStatus.toUpperCase() +
+                    ")";
+
+            } else {
+
+                registrationStatus.textContent =
+                    "Registration Mode: Automatic";
+
+            }
+
+            const groupSize = document.createElement("p");
+
+            groupSize.textContent =
+                "Customers Per Group: " +
+                promotion.customersPerGroup;
+
+            const groupHours = document.createElement("p");
+
+            groupHours.textContent =
+                "Hours Per Group: " +
+                promotion.hoursPerGroup;
+
+            const breakInfo = document.createElement("p");
+
+            if (promotion.includeBreak) {
+
+                if (promotion.breakFrequency === "afterGroups") {
+
+                    breakInfo.textContent =
+                        "Break: " +
+                        promotion.breakDuration +
+                        " minutes after every " +
+                        promotion.groupsBeforeBreak +
+                        " groups";
+
+                } else {
+
+                    breakInfo.textContent =
+                        "Break: " +
+                        promotion.breakDuration +
+                        " minutes after every group";
+
                 }
 
-                promotionsSnap.forEach(function(promotionDoc) {
+            } else {
 
-                    const promotion = promotionDoc.data();
+                breakInfo.textContent = "Break: Not included";
 
-                    const branchIds = Array.isArray(promotion.branchIds)
-                        ? promotion.branchIds
-                        : [];
+            }
 
-                    const branchList = branchIds.map(function(branchId) {
+            const arrivalInfo = document.createElement("p");
 
-                        return branchNames[branchId] || "Unknown branch";
+            arrivalInfo.textContent =
+                "Customer Arrival: " +
+                (promotion.arrivalMinutesBefore ?? 20) +
+                " minutes before service";
 
-                    }).join(", ");
+            const branches = document.createElement("p");
 
+            branches.textContent =
+                "Participating Branches: " + branchList;
 
-                    // PROMOTION CARD
+            // ADD INFORMATION TO CARD
 
-                    const card = document.createElement("div");
+            card.appendChild(name);
+            card.appendChild(promoID);
+            card.appendChild(registrationStart);
+            card.appendChild(registrationHours);
+            card.appendChild(promotionStart);
+            card.appendChild(promotionDays);
+            card.appendChild(startingTime);
+            card.appendChild(endingTime);
+            card.appendChild(registrationPolicy);
+            card.appendChild(registrationStatus);
+            card.appendChild(groupSize);
+            card.appendChild(groupHours);
+            card.appendChild(breakInfo);
+            card.appendChild(arrivalInfo);
+            card.appendChild(branches);
 
-                    card.className = "stat-card";
+            // DASHBOARD COPY WITHOUT ACTION BUTTONS
 
-                    const name = document.createElement("h3");
+            recentPromotions.appendChild(
+                card.cloneNode(true)
+            );
 
-                    name.textContent = promotion.promotionName;
+            // MANUAL REGISTRATION BUTTON
 
-                    const promoID = document.createElement("p");
+            if (registrationMode === "manual") {
 
-                    promoID.textContent =
-                        "Promo ID: " + promotion.promoID;
+                const manualButton =
+                    document.createElement("button");
 
-                    const deadline = document.createElement("p");
+                manualButton.type = "button";
 
-                    deadline.textContent =
-                        "Registration Deadline: " +
-                        promotion.registrationDeadline;
+                manualButton.className = "primary-btn";
 
-                    const startingTime = document.createElement("p");
+                manualButton.textContent =
+                    manualStatus === "open"
+                        ? "Close Registration"
+                        : "Open Registration";
 
-                    startingTime.textContent =
-                        "Starting Service: " + promotion.startingTime;
+                manualButton.addEventListener(
+                    "click",
+                    async function() {
 
-                    const endingTime = document.createElement("p");
+                        const nextStatus =
+                            manualStatus === "open"
+                                ? "closed"
+                                : "open";
 
-                    endingTime.textContent =
-                        "Ending Service: " +
-                        (promotion.endingTime || "Not set");
+                        manualButton.disabled = true;
 
-                    const groupSize = document.createElement("p");
-
-                    groupSize.textContent =
-                        "Customers Per Group: " +
-                        promotion.customersPerGroup;
-
-                    const groupHours = document.createElement("p");
-
-                    groupHours.textContent =
-                        "Hours Per Group: " +
-                        promotion.hoursPerGroup;
-
-
-                    const breakInfo = document.createElement("p");
-
-                    if (promotion.includeBreak) {
-
-                        if (promotion.breakFrequency === "afterGroups") {
-
-                            breakInfo.textContent =
-                                "Break: " +
-                                promotion.breakDuration +
-                                " minutes after every " +
-                                promotion.groupsBeforeBreak +
-                                " groups";
-
-                        } else {
-
-                            breakInfo.textContent =
-                                "Break: " +
-                                promotion.breakDuration +
-                                " minutes after every group";
-
-                        }
-
-                    } else {
-
-                        breakInfo.textContent = "Break: Not included";
-
-                    }
-
-
-                    const arrivalInfo = document.createElement("p");
-
-                    arrivalInfo.textContent =
-                        "Customer Arrival: " +
-                        (promotion.arrivalMinutesBefore ?? 20) +
-                        " minutes before service";
-
-                    const branches = document.createElement("p");
-
-                    branches.textContent =
-                        "Participating Branches: " + branchList;
-
-
-                    card.appendChild(name);
-                    card.appendChild(promoID);
-                    card.appendChild(deadline);
-                    card.appendChild(startingTime);
-                    card.appendChild(endingTime);
-                    card.appendChild(groupSize);
-                    card.appendChild(groupHours);
-                    card.appendChild(breakInfo);
-                    card.appendChild(arrivalInfo);
-                    card.appendChild(branches);
-
-
-                    // DASHBOARD COPY WITHOUT ACTION BUTTONS
-
-                    recentPromotions.appendChild(
-                        card.cloneNode(true)
-                    );
-
-
-                    // COPY PROMO ID
-
-                    const copyButton = document.createElement("button");
-
-                    copyButton.type = "button";
-                    copyButton.textContent = "Copy Promo ID";
-                    copyButton.className = "secondary-btn";
-
-                    copyButton.addEventListener("click", async function() {
-
-                        const copied = await copyText(promotion.promoID);
-
-                        if (copied) {
-                            alert("Promo ID copied successfully!");
-                        }
-
-                    });
-
-
-                    // SHARE PROMOTION
-
-                    const shareButton = document.createElement("button");
-
-                    shareButton.type = "button";
-                    shareButton.textContent = "Share Promotion";
-                    shareButton.className = "primary-btn";
-
-                    shareButton.addEventListener("click", async function() {
-
-                        const announcement =
-                            "Join " + promotion.promotionName +
-                            " on QLess!\n\n" +
-                            "Promo ID: " + promotion.promoID +
-                            "\n\n" +
-                            "To register, visit the QLess registration page " +
-                            "and enter this Promo ID.";
-
-                        if (navigator.share) {
-
-                            try {
-
-                                await navigator.share({
-                                    title: promotion.promotionName,
-                                    text: announcement
-                                });
-
-                            } catch (error) {
-
-                                if (error.name !== "AbortError") {
-
-                                    console.error(
-                                        "Sharing error:",
-                                        error
-                                    );
-
-                                    alert("Could not share promotion.");
-
-                                }
-
-                            }
-
-                        } else {
-
-                            await copyText(announcement);
-
-                            alert(
-                                "Sharing is not supported on this browser. " +
-                                "The promotion announcement has been " +
-                                "prepared for copying."
-                            );
-
-                        }
-
-                    });
-
-
-                    // EDIT PROMOTION
-
-                    const editButton = document.createElement("button");
-
-                    editButton.type = "button";
-                    editButton.textContent = "Edit Promotion";
-                    editButton.className = "primary-btn";
-
-                    editButton.addEventListener("click", async function() {
-
-                        const newName = prompt(
-                            "Enter the new promotion name:",
-                            promotion.promotionName
-                        );
-
-                        if (newName === null) return;
-
-                        const newPromoID = prompt(
-                            "Enter the new Promo ID:",
-                            promotion.promoID
-                        );
-
-                        if (newPromoID === null) return;
-
-                        const newDeadline = prompt(
-                            "Enter registration deadline (YYYY-MM-DDTHH:MM):",
-                            promotion.registrationDeadline
-                        );
-
-                        if (newDeadline === null) return;
-
-                        const newStartingTime = prompt(
-                            "Enter starting service time (YYYY-MM-DDTHH:MM):",
-                            promotion.startingTime
-                        );
-
-                        if (newStartingTime === null) return;
-
-                        const newEndingTime = prompt(
-                            "Enter ending service time (YYYY-MM-DDTHH:MM):",
-                            promotion.endingTime || ""
-                        );
-
-                        if (newEndingTime === null) return;
-
-                        const arrivalInput = prompt(
-                            "Customer arrival time before service:\n" +
-                            "Enter 10, 20 or 30:",
-                            promotion.arrivalMinutesBefore ?? 20
-                        );
-
-                        if (arrivalInput === null) return;
-
-                        const newArrivalMinutesBefore =
-                            Number(arrivalInput);
-
-                        const customersInput = prompt(
-                            "Enter customers per group:",
-                            promotion.customersPerGroup
-                        );
-
-                        if (customersInput === null) return;
-
-                        const hoursInput = prompt(
-                            "Enter hours per group:",
-                            promotion.hoursPerGroup
-                        );
-
-                        if (hoursInput === null) return;
-
-
-                        const newIncludeBreak = confirm(
-                            "Include breaks between groups?\n\n" +
-                            "Click OK for Yes or Cancel for No."
-                        );
-
-                        let newBreakDuration = 0;
-                        let newBreakFrequency = "everyGroup";
-                        let newGroupsBeforeBreak = 0;
-
-                        if (newIncludeBreak) {
-
-                            const breakInput = prompt(
-                                "Enter break duration in minutes:",
-                                promotion.breakDuration || 20
-                            );
-
-                            if (breakInput === null) return;
-
-                            newBreakDuration = Number(breakInput);
-
-                            if (
-                                !Number.isInteger(newBreakDuration) ||
-                                newBreakDuration < 1
-                            ) {
-
-                                alert("Please enter a valid break duration.");
-
-                                return;
-                            }
-
-                            const frequencyInput = prompt(
-                                "When should breaks happen?\n\n" +
-                                "1. After every group\n" +
-                                "2. After a selected number of groups\n\n" +
-                                "Enter 1 or 2:",
-                                promotion.breakFrequency === "afterGroups"
-                                    ? "2"
-                                    : "1"
-                            );
-
-                            if (frequencyInput === null) return;
-
-                            if (frequencyInput === "1") {
-
-                                newBreakFrequency = "everyGroup";
-
-                            } else if (frequencyInput === "2") {
-
-                                newBreakFrequency = "afterGroups";
-
-                                const groupsInput = prompt(
-                                    "How many groups should be completed before a break?",
-                                    promotion.groupsBeforeBreak || 3
-                                );
-
-                                if (groupsInput === null) return;
-
-                                newGroupsBeforeBreak = Number(groupsInput);
-
-                                if (
-                                    !Number.isInteger(newGroupsBeforeBreak) ||
-                                    newGroupsBeforeBreak < 2
-                                ) {
-
-                                    alert(
-                                        "Enter a valid number of groups (at least 2)."
-                                    );
-
-                                    return;
-                                }
-
-                            } else {
-
-                                alert("Please enter 1 or 2.");
-
-                                return;
-                            }
-
-                        }
-
-
-                        const newCustomers = Number(customersInput);
-
-                        const newHours = Number(hoursInput);
-
-
-                        // VALIDATE PROMOTION DETAILS
-
-                        if (
-                            !newName.trim() ||
-                            !newPromoID.trim() ||
-                            !newDeadline ||
-                            !newStartingTime ||
-                            !newEndingTime ||
-                            !Number.isInteger(newCustomers) ||
-                            newCustomers < 1 ||
-                            !Number.isFinite(newHours) ||
-                            newHours <= 0 ||
-                            ![10, 20, 30].includes(
-                                newArrivalMinutesBefore
-                            )
-                        ) {
-
-                            alert("Please enter valid promotion details.");
-
-                            return;
-                        }
-
-                        if (
-                            new Date(newDeadline) <= new Date() ||
-                            new Date(newStartingTime) <= new Date(newDeadline) ||
-                            new Date(newEndingTime) <= new Date(newStartingTime)
-                        ) {
-
-                            alert(
-                                "Please check the registration deadline, " +
-                                "starting time and ending time."
-                            );
-
-                            return;
-                        }
-
-
-                        // UPDATE FIRESTORE
+                        manualButton.textContent = "Saving...";
 
                         try {
 
@@ -1077,127 +954,199 @@ const groupsBeforeBreakInput =
                                     promotionDoc.id
                                 ),
                                 {
-                                    promotionName: newName.trim(),
-
-                                    promoID:
-                                        newPromoID.trim().toUpperCase(),
-
-                                    registrationDeadline: newDeadline,
-
-                                    startingTime: newStartingTime,
-
-                                    endingTime: newEndingTime,
-
-                                    arrivalMinutesBefore:
-                                        newArrivalMinutesBefore,
-
-                                    customersPerGroup: newCustomers,
-
-                                    hoursPerGroup: newHours,
-
-                                    includeBreak: newIncludeBreak,
-
-                                    breakDuration: newBreakDuration,
-
-                                    breakFrequency: newBreakFrequency,
-
-                                    groupsBeforeBreak: newGroupsBeforeBreak
-
+                                    manualRegistrationOverride:
+                                        nextStatus
                                 }
                             );
 
-                            alert("Promotion updated successfully!");
+                            showDashboardMessage(
+                                nextStatus === "open"
+                                    ? "Registration opened successfully!"
+                                    : "Registration closed successfully!"
+                            );
 
                             await loadPromotions();
 
                         } catch (error) {
 
                             console.error(
-                                "Promotion update error:",
+                                "Registration status update error:",
                                 error
                             );
 
-                            alert(
-                                "Could not update promotion: " +
-                                error.message
+                            showDashboardMessage(
+                                "Could not update registration status: " +
+                                error.message,
+                                "error"
                             );
+
+                            manualButton.disabled = false;
+
+                            manualButton.textContent =
+                                manualStatus === "open"
+                                    ? "Close Registration"
+                                    : "Open Registration";
 
                         }
 
-                    });
+                    }
+                );
 
-
-                    // DELETE PROMOTION
-
-                    const deleteButton = document.createElement("button");
-
-                    deleteButton.type = "button";
-                    deleteButton.textContent = "Delete Promotion";
-                    deleteButton.className = "secondary-btn";
-
-                    deleteButton.addEventListener("click", async function() {
-
-                        const confirmDelete = confirm(
-                            "Are you sure you want to delete " +
-                            promotion.promotionName + "?"
-                        );
-
-                        if (!confirmDelete) return;
-
-                        try {
-
-                            await deleteDoc(
-                                doc(
-                                    db,
-                                    "sellers",
-                                    user.uid,
-                                    "promotions",
-                                    promotionDoc.id
-                                )
-                            );
-
-                            alert("Promotion deleted successfully!");
-
-                            await loadPromotions();
-
-                        } catch (error) {
-
-                            console.error(
-                                "Promotion deletion error:",
-                                error
-                            );
-
-                            alert(
-                                "Could not delete promotion: " +
-                                error.message
-                            );
-
-                        }
-
-                    });
-
-
-                    // ADD BUTTONS TO PROMOTION CARD
-
-                    card.appendChild(copyButton);
-                    card.appendChild(shareButton);
-                    card.appendChild(editButton);
-                    card.appendChild(deleteButton);
-
-                    allPromotions.appendChild(card);
-
-                });
-
-            } catch (error) {
-
-                console.error("Error loading promotions:", error);
-
-                allPromotions.innerHTML =
-                    "<p>Could not load promotions.</p>";
+                card.appendChild(manualButton);
 
             }
 
-        }
+            // EDIT PROMOTION
+
+            const editButton = document.createElement("button");
+
+            editButton.type = "button";
+            editButton.textContent = "Edit Promotion";
+            editButton.className = "primary-btn";
+
+            editButton.addEventListener("click", function() {
+
+                selectedPromotionId = promotionDoc.id;
+
+                document.getElementById("editPromotionName").value =
+                    promotion.promotionName || "";
+
+                document.getElementById("editPromoID").value =
+                    promotion.promoID || "";
+
+                document.getElementById("editRegistrationStartDate").value =
+                    promotion.registrationStartDate || "";
+
+                document.getElementById("editRegistrationOpeningTime").value =
+                    promotion.registrationOpeningTime || "07:00";
+
+                document.getElementById("editRegistrationClosingTime").value =
+                    promotion.registrationClosingTime || "16:00";
+
+                document.getElementById("editPromotionStartDate").value =
+                    promotion.promotionStartDate || "";
+
+                document.getElementById("editPromotionDays").value =
+                    promotion.promotionDays || 3;
+
+                document.getElementById("editStartingTime").value =
+                    promotion.startingTime || "07:00";
+
+                document.getElementById("editEndingTime").value =
+                    promotion.endingTime || "16:00";
+
+                document.getElementById("editRegistrationMode").value =
+                    registrationMode;
+
+                document.getElementById("editRegistrationEndPolicy").value =
+                    endPolicy;
+
+                document.getElementById("editCustomersPerGroup").value =
+                    promotion.customersPerGroup || "";
+
+                document.getElementById("editHoursPerGroup").value =
+                    promotion.hoursPerGroup || "";
+
+                document.getElementById("editArrivalMinutesBefore").value =
+                    String(promotion.arrivalMinutesBefore ?? 20);
+
+                editIncludeBreak.checked =
+                    Boolean(promotion.includeBreak);
+
+                editBreakDuration.value =
+                    promotion.breakDuration || 20;
+
+                editBreakFrequency.value =
+                    promotion.breakFrequency || "everyGroup";
+
+                editGroupsBeforeBreak.value =
+                    promotion.groupsBeforeBreak || 3;
+
+                updateEditBreakSettings();
+
+                document.getElementById(
+                    "editPromotionMessage"
+                ).textContent = "";
+
+                editPromotionModal.hidden = false;
+
+            });
+
+            // DELETE PROMOTION
+
+            const deleteButton = document.createElement("button");
+
+            deleteButton.type = "button";
+            deleteButton.textContent = "Delete Promotion";
+            deleteButton.className = "secondary-btn";
+
+            deleteButton.addEventListener(
+                "click",
+                async function() {
+
+                    const confirmDelete = confirm(
+                        "Are you sure you want to delete " +
+                        promotion.promotionName + "?"
+                    );
+
+                    if (!confirmDelete) return;
+
+                    try {
+
+                        await deleteDoc(
+                            doc(
+                                db,
+                                "sellers",
+                                user.uid,
+                                "promotions",
+                                promotionDoc.id
+                            )
+                        );
+
+                        showDashboardMessage(
+                            "Promotion deleted successfully!"
+                        );
+
+                        await loadPromotions();
+
+                    } catch (error) {
+
+                        console.error(
+                            "Promotion deletion error:",
+                            error
+                        );
+
+                        showDashboardMessage(
+                            "Could not delete promotion: " +
+                            error.message,
+                            "error"
+                        );
+
+                    }
+
+                }
+            );
+
+            // ADD ACTION BUTTONS
+
+            card.appendChild(editButton);
+            card.appendChild(deleteButton);
+
+            allPromotions.appendChild(card);
+
+        });
+
+    } catch (error) {
+
+        console.error("Error loading promotions:", error);
+
+        allPromotions.innerHTML =
+            "<p>Could not load promotions.</p>";
+
+    }
+
+}
+
 
 
         // ==========================================
@@ -1227,7 +1176,10 @@ const groupsBeforeBreakInput =
                 branchCapacity < 1
             ) {
 
-                alert("Please enter valid branch details.");
+                showDashboardMessage(
+    "Please enter valid branch details.",
+    "error"
+);
 
                 return;
             }
@@ -1255,7 +1207,7 @@ const groupsBeforeBreakInput =
                     }
                 );
 
-                alert("Branch added successfully!");
+                showDashboardMessage("Branch added successfully!");
 
                 branchForm.reset();
 
@@ -1266,8 +1218,9 @@ const groupsBeforeBreakInput =
 
                 console.error("Branch saving error:", error);
 
-                alert(
-                    "Could not save branch: " + error.message
+                showDashboardMessage(
+                    "Could not save branch: " + error.message,
+                    "error"
                 );
 
             } finally {
@@ -1294,21 +1247,49 @@ const groupsBeforeBreakInput =
 
             event.preventDefault();
 
+            // BASIC DETAILS
+
             const promotionName =
                 document.getElementById("promotionName").value.trim();
 
             const promoID =
                 document.getElementById("promoID")
                     .value.trim().toUpperCase();
+const registrationMode =
+    document.getElementById("registrationMode").value;
 
-            const registrationDeadline =
-                document.getElementById("registrationDeadline").value;
+            // REGISTRATION SETTINGS
+
+            const registrationStartDate =
+                document.getElementById("registrationStartDate").value;
+
+            const registrationOpeningTime =
+                document.getElementById("registrationOpeningTime").value;
+
+            const registrationClosingTime =
+                document.getElementById("registrationClosingTime").value;
+
+
+            // PROMOTION SETTINGS
+
+            const promotionStartDate =
+                document.getElementById("promotionStartDate").value;
+
+            const promotionDays = Number(
+                document.getElementById("promotionDays").value
+            );
 
             const startingTime =
                 document.getElementById("startingTime").value;
 
             const endingTime =
                 document.getElementById("endingTime").value;
+
+            const registrationEndPolicy =
+                document.getElementById("registrationEndPolicy").value;
+
+
+            // OTHER SETTINGS
 
             const arrivalMinutesBefore = Number(
                 document.getElementById("arrivalMinutesBefore").value
@@ -1322,6 +1303,8 @@ const groupsBeforeBreakInput =
                 document.getElementById("hoursPerGroup").value
             );
 
+
+            // BREAK SETTINGS
 
             const includeBreak =
                 document.getElementById("includeBreak").checked;
@@ -1352,64 +1335,102 @@ const groupsBeforeBreakInput =
                 branchIds.push(checkbox.value);
             });
 
+
             if (branchIds.length === 0) {
 
-                alert("Please select at least one participating branch.");
+                showDashboardMessage(
+                    "Please select at least one participating branch.",
+                    "error"
+                );
 
                 return;
             }
 
 
-            // VALIDATE DATES
-
-            const deadlineDate = new Date(registrationDeadline);
-            const serviceDate = new Date(startingTime);
-            const endingDate = new Date(endingTime);
+            // VALIDATE REQUIRED FIELDS
 
             if (
-                !registrationDeadline ||
+                !promotionName ||
+                !promoID ||
+                !registrationStartDate ||
+                !registrationOpeningTime ||
+                !registrationClosingTime ||
+                !promotionStartDate ||
                 !startingTime ||
-                !endingTime ||
-                Number.isNaN(deadlineDate.getTime()) ||
-                Number.isNaN(serviceDate.getTime()) ||
-                Number.isNaN(endingDate.getTime())
+                !endingTime
             ) {
 
-                alert("Please enter valid promotion dates and times.");
+                showDashboardMessage(
+                    "Please complete all promotion schedule fields.",
+                    "error"
+                );
 
                 return;
             }
+            if (!["automatic", "manual"].includes(registrationMode)) {
+    showDashboardMessage("Invalid registration mode.", "error");
+    return;
+}
 
-            if (deadlineDate <= new Date()) {
 
-                alert("Registration deadline must be in the future.");
+            // VALIDATE REGISTRATION DATES AND TIMES
 
-                return;
-            }
+            if (registrationStartDate > promotionStartDate) {
 
-            if (serviceDate <= deadlineDate) {
-
-                alert(
-                    "Starting service time must be after " +
-                    "the registration deadline."
+                showDashboardMessage(
+                    "Registration must start on or before the promotion start date.",
+                    "error"
                 );
 
                 return;
             }
 
-            if (endingDate <= serviceDate) {
+            if (registrationClosingTime <= registrationOpeningTime) {
 
-                alert(
-                    "Ending service time must be after " +
-                    "starting service time."
+                showDashboardMessage(
+                    "Registration closing time must be later than opening time.",
+                    "error"
                 );
 
                 return;
             }
 
-            if (![10, 20, 30].includes(arrivalMinutesBefore)) {
 
-                alert("Please select a valid customer arrival time.");
+            // VALIDATE PROMOTION DURATION AND SERVICE TIMES
+
+            if (
+                !Number.isInteger(promotionDays) ||
+                promotionDays < 1
+            ) {
+
+                showDashboardMessage(
+                    "Number of service days must be at least 1.",
+                    "error"
+                );
+
+                return;
+            }
+
+            if (endingTime <= startingTime) {
+
+                showDashboardMessage(
+                    "Daily ending service time must be later than starting time.",
+                    "error"
+                );
+
+                return;
+            }
+
+            if (
+                !["promotionStart", "lastButOneDay"].includes(
+                    registrationEndPolicy
+                )
+            ) {
+
+                showDashboardMessage(
+                    "Please select a valid registration end policy.",
+                    "error"
+                );
 
                 return;
             }
@@ -1424,7 +1445,23 @@ const groupsBeforeBreakInput =
                 hoursPerGroup <= 0
             ) {
 
-                alert("Please enter valid group values.");
+                showDashboardMessage(
+                    "Please enter valid group values.",
+                    "error"
+                );
+
+                return;
+            }
+
+
+            // VALIDATE ARRIVAL TIME
+
+            if (![10, 20, 30].includes(arrivalMinutesBefore)) {
+
+                showDashboardMessage(
+                    "Please select a valid customer arrival time.",
+                    "error"
+                );
 
                 return;
             }
@@ -1448,7 +1485,10 @@ const groupsBeforeBreakInput =
                 )
             ) {
 
-                alert("Please enter valid break settings.");
+                showDashboardMessage(
+                    "Please enter valid break settings.",
+                    "error"
+                );
 
                 return;
             }
@@ -1476,45 +1516,81 @@ const groupsBeforeBreakInput =
 
                         promoID: promoID,
 
-                        registrationDeadline: registrationDeadline,
+                        // REGISTRATION SCHEDULE
+                        registrationStartDate: registrationStartDate,
+                        registrationOpeningTime: registrationOpeningTime,
+                        registrationClosingTime: registrationClosingTime,
+                        registrationEndPolicy: registrationEndPolicy,
 
+                        // PROMOTION SCHEDULE
+                        promotionStartDate: promotionStartDate,
+                        promotionDays: promotionDays,
                         startingTime: startingTime,
-
                         endingTime: endingTime,
 
+                        // MANUAL REGISTRATION CONTROL
+                        registrationMode: registrationMode,
+
+manualRegistrationOverride:
+    registrationMode === "manual" ? "closed" : null,
+                        // CUSTOMER SETTINGS
                         arrivalMinutesBefore: arrivalMinutesBefore,
-
                         customersPerGroup: customersPerGroup,
-
                         hoursPerGroup: hoursPerGroup,
 
+                        // BREAK SETTINGS
                         includeBreak: includeBreak,
-
                         breakDuration: breakDuration,
-
                         breakFrequency: breakFrequency,
-
                         groupsBeforeBreak: groupsBeforeBreak,
 
+                        // BRANCHES
                         branchIds: branchIds,
 
                         status: "created",
 
                         createdAt: serverTimestamp()
-
                     }
                 );
 
-                alert("Promotion created successfully!");
+                showDashboardMessage(
+                    "Promotion created successfully!",
+                    "success"
+                );
 
                 promotionForm.reset();
+                document.getElementById("registrationMode").value = "automatic";
+
+                // Restore default values
+
+                document.getElementById(
+                    "registrationOpeningTime"
+                ).value = "07:00";
+
+                document.getElementById(
+                    "registrationClosingTime"
+                ).value = "16:00";
+
+                document.getElementById(
+                    "promotionDays"
+                ).value = "3";
+
+                document.getElementById(
+                    "startingTime"
+                ).value = "07:00";
+
+                document.getElementById(
+                    "endingTime"
+                ).value = "16:00";
+
+                document.getElementById(
+                    "arrivalMinutesBefore"
+                ).value = "20";
 
                 breakDurationGroup.hidden = true;
-
                 breakDurationInput.required = false;
 
                 groupsBeforeBreakGroup.hidden = true;
-
                 groupsBeforeBreakInput.required = false;
 
                 promotionFormContainer.hidden = true;
@@ -1525,19 +1601,20 @@ const groupsBeforeBreakInput =
 
                 console.error("Promotion saving error:", error);
 
-                alert(
-                    "Could not save promotion: " + error.message
+                showDashboardMessage(
+                    "Could not save promotion: " + error.message,
+                    "error"
                 );
 
             } finally {
 
                 saveButton.disabled = false;
-
                 saveButton.textContent = "Save Promotion";
 
             }
 
         });
+
 
 
         // ==========================================
@@ -2007,25 +2084,61 @@ const groupsBeforeBreakInput =
 
                     // ACTIVE PROMOTIONS
 
-                    const activePromotions =
-                        analyticsPromotions.filter(function(promotion) {
+const today = new Date();
 
-                            const promotionMatches =
-                                selectedPromotion === "all" ||
-                                promotion.id === selectedPromotion;
+const todayDateString =
+    today.getFullYear() + "-" +
+    String(today.getMonth() + 1).padStart(2, "0") + "-" +
+    String(today.getDate()).padStart(2, "0");
 
-                            const branchMatches =
-                                selectedBranch === "all" ||
-                                (promotion.branchIds || []).includes(selectedBranch);
+const activePromotions =
+    analyticsPromotions.filter(function(promotion) {
 
-                            return promotionMatches &&
-                                branchMatches &&
-                                new Date(promotion.registrationDeadline) > new Date();
+        const promotionMatches =
+            selectedPromotion === "all" ||
+            promotion.id === selectedPromotion;
 
-                        });
+        const branchMatches =
+            selectedBranch === "all" ||
+            (promotion.branchIds || []).includes(selectedBranch);
 
-                    analyticsActivePromotions.textContent =
-                        activePromotions.length;
+        const promotionStartDate =
+            promotion.promotionStartDate;
+
+        const promotionDays =
+            Number(promotion.promotionDays || 1);
+
+        if (!promotionStartDate || promotionDays < 1) {
+            return false;
+        }
+
+        // CALCULATE LAST SERVICE DATE
+
+        const startDate = new Date(
+            promotionStartDate + "T00:00:00"
+        );
+
+        startDate.setDate(
+            startDate.getDate() + promotionDays - 1
+        );
+
+        const lastServiceDate =
+            startDate.getFullYear() + "-" +
+            String(startDate.getMonth() + 1).padStart(2, "0") + "-" +
+            String(startDate.getDate()).padStart(2, "0");
+
+        const isCurrentlyActive =
+            todayDateString >= promotionStartDate &&
+            todayDateString <= lastServiceDate;
+
+        return promotionMatches &&
+            branchMatches &&
+            isCurrentlyActive;
+
+    });
+
+analyticsActivePromotions.textContent =
+    activePromotions.length;
 
 
                     // REGISTRATION PERFORMANCE
@@ -2316,6 +2429,10 @@ const groupsBeforeBreakInput =
 
                 }
 
+                // ==========================================
+// EDIT MODAL ELEMENTS
+// ==========================================
+
 
                 // ==========================================
                 // LOAD BRANCHES
@@ -2341,6 +2458,498 @@ const groupsBeforeBreakInput =
 
                 });
 
+                
+
+// ==========================================
+// OPEN AND CLOSE MODALS
+// ==========================================
+
+function closePromotionModal() {
+
+    editPromotionModal.hidden = true;
+    editPromotionForm.reset();
+
+    document.getElementById(
+        "editPromotionMessage"
+    ).textContent = "";
+
+    selectedPromotionId = null;
+
+}
+
+
+function closeBranchModal() {
+
+    editBranchModal.hidden = true;
+    editBranchForm.reset();
+
+    document.getElementById(
+        "editBranchMessage"
+    ).textContent = "";
+
+    selectedBranchId = null;
+
+}
+
+
+document.getElementById(
+    "closePromotionModal"
+).addEventListener("click", closePromotionModal);
+
+document.getElementById(
+    "cancelPromotionEdit"
+).addEventListener("click", closePromotionModal);
+
+document.getElementById(
+    "closeBranchModal"
+).addEventListener("click", closeBranchModal);
+
+document.getElementById(
+    "cancelBranchEdit"
+).addEventListener("click", closeBranchModal);
+
+
+editPromotionModal.addEventListener("click", function(event) {
+
+    if (event.target === editPromotionModal) {
+        closePromotionModal();
+    }
+
+});
+
+editBranchModal.addEventListener("click", function(event) {
+
+    if (event.target === editBranchModal) {
+        closeBranchModal();
+    }
+
+});
+
+
+
+ // ==========================================
+ // SAVE PROMOTION EDITS
+ // ==========================================
+
+editPromotionForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const message = document.getElementById(
+        "editPromotionMessage"
+    );
+
+    const saveButton = document.getElementById(
+        "savePromotionChanges"
+    );
+
+    if (!selectedPromotionId) return;
+
+    // PROMOTION DETAILS
+
+    const newName = document.getElementById(
+        "editPromotionName"
+    ).value.trim();
+
+    const newPromoID = document.getElementById(
+        "editPromoID"
+    ).value.trim().toUpperCase();
+
+    // REGISTRATION SCHEDULE
+
+    const newRegistrationStartDate =
+        document.getElementById("editRegistrationStartDate").value;
+
+    const newRegistrationOpeningTime =
+        document.getElementById("editRegistrationOpeningTime").value;
+
+    const newRegistrationClosingTime =
+        document.getElementById("editRegistrationClosingTime").value;
+
+    // PROMOTION SCHEDULE
+
+    const newPromotionStartDate =
+        document.getElementById("editPromotionStartDate").value;
+
+    const newPromotionDays = Number(
+        document.getElementById("editPromotionDays").value
+    );
+
+    const newStartingTime =
+        document.getElementById("editStartingTime").value;
+
+    const newEndingTime =
+        document.getElementById("editEndingTime").value;
+
+    // REGISTRATION SETTINGS
+
+    const newRegistrationMode =
+        document.getElementById("editRegistrationMode").value;
+
+    const newRegistrationEndPolicy =
+        document.getElementById("editRegistrationEndPolicy").value;
+
+    // GROUP SETTINGS
+
+    const newCustomers = Number(
+        document.getElementById("editCustomersPerGroup").value
+    );
+
+    const newHours = Number(
+        document.getElementById("editHoursPerGroup").value
+    );
+
+    const newArrivalMinutesBefore = Number(
+        document.getElementById("editArrivalMinutesBefore").value
+    );
+
+    // BREAK SETTINGS
+
+    const newIncludeBreak = editIncludeBreak.checked;
+
+    const newBreakDuration = newIncludeBreak
+        ? Number(editBreakDuration.value)
+        : 0;
+
+    const newBreakFrequency = newIncludeBreak
+        ? editBreakFrequency.value
+        : "everyGroup";
+
+    const newGroupsBeforeBreak =
+        newIncludeBreak &&
+        newBreakFrequency === "afterGroups"
+            ? Number(editGroupsBeforeBreak.value)
+            : 0;
+
+
+    // VALIDATE PROMOTION DETAILS
+
+    if (
+        !newName ||
+        !newPromoID ||
+        !newRegistrationStartDate ||
+        !newRegistrationOpeningTime ||
+        !newRegistrationClosingTime ||
+        !newPromotionStartDate ||
+        !newStartingTime ||
+        !newEndingTime ||
+        !Number.isInteger(newPromotionDays) ||
+        newPromotionDays < 1 ||
+        !Number.isInteger(newCustomers) ||
+        newCustomers < 1 ||
+        !Number.isFinite(newHours) ||
+        newHours <= 0 ||
+        ![10, 20, 30].includes(newArrivalMinutesBefore)
+    ) {
+
+        message.textContent =
+            "Please complete all promotion details correctly.";
+
+        return;
+    }
+
+
+    // VALIDATE REGISTRATION SCHEDULE
+
+    if (
+        newRegistrationStartDate > newPromotionStartDate
+    ) {
+
+        message.textContent =
+            "Registration cannot start after the promotion starts.";
+
+        return;
+    }
+
+    if (
+        newRegistrationClosingTime <= newRegistrationOpeningTime
+    ) {
+
+        message.textContent =
+            "Registration closing time must be later than opening time.";
+
+        return;
+    }
+
+
+    // VALIDATE SERVICE SCHEDULE
+
+    if (newEndingTime <= newStartingTime) {
+
+        message.textContent =
+            "Service ending time must be later than starting time.";
+
+        return;
+    }
+
+
+    // VALIDATE REGISTRATION SETTINGS
+
+    if (
+        !["automatic", "manual"].includes(newRegistrationMode) ||
+        !["promotionStart", "lastButOneDay"].includes(
+            newRegistrationEndPolicy
+        )
+    ) {
+
+        message.textContent =
+            "Please select valid registration settings.";
+
+        return;
+    }
+
+
+    // VALIDATE BREAK SETTINGS
+
+    if (
+        newIncludeBreak &&
+        (
+            !Number.isInteger(newBreakDuration) ||
+            newBreakDuration < 1 ||
+            !["everyGroup", "afterGroups"].includes(
+                newBreakFrequency
+            ) ||
+            (
+                newBreakFrequency === "afterGroups" &&
+                (
+                    !Number.isInteger(newGroupsBeforeBreak) ||
+                    newGroupsBeforeBreak < 2
+                )
+            )
+        )
+    ) {
+
+        message.textContent =
+            "Please enter valid break settings.";
+
+        return;
+    }
+
+
+    try {
+
+        saveButton.disabled = true;
+        saveButton.textContent = "Saving...";
+
+        // GET THE EXISTING PROMOTION
+
+        const promotionRef = doc(
+            db,
+            "sellers",
+            user.uid,
+            "promotions",
+            selectedPromotionId
+        );
+
+        const existingPromotionSnap =
+            await getDoc(promotionRef);
+
+        if (!existingPromotionSnap.exists()) {
+
+            message.textContent =
+                "This promotion could not be found.";
+
+            return;
+        }
+
+        const existingPromotion =
+            existingPromotionSnap.data();
+
+        const previousMode =
+            existingPromotion.registrationMode || "automatic";
+
+        // PRESERVE OR RESET MANUAL STATUS
+
+        let newManualOverride = null;
+
+        if (newRegistrationMode === "manual") {
+
+            if (previousMode === "manual") {
+
+                newManualOverride =
+                    existingPromotion.manualRegistrationOverride || "closed";
+
+            } else {
+
+                newManualOverride = "closed";
+
+            }
+
+        }
+
+
+        // UPDATE FIRESTORE
+
+        await updateDoc(
+            promotionRef,
+            {
+                promotionName: newName,
+
+                promoID: newPromoID,
+
+                registrationStartDate:
+                    newRegistrationStartDate,
+
+                registrationOpeningTime:
+                    newRegistrationOpeningTime,
+
+                registrationClosingTime:
+                    newRegistrationClosingTime,
+
+                promotionStartDate:
+                    newPromotionStartDate,
+
+                promotionDays:
+                    newPromotionDays,
+
+                startingTime:
+                    newStartingTime,
+
+                endingTime:
+                    newEndingTime,
+
+                registrationMode:
+                    newRegistrationMode,
+
+                manualRegistrationOverride:
+                    newManualOverride,
+
+                registrationEndPolicy:
+                    newRegistrationEndPolicy,
+
+                arrivalMinutesBefore:
+                    newArrivalMinutesBefore,
+
+                customersPerGroup:
+                    newCustomers,
+
+                hoursPerGroup:
+                    newHours,
+
+                includeBreak:
+                    newIncludeBreak,
+
+                breakDuration:
+                    newBreakDuration,
+
+                breakFrequency:
+                    newBreakFrequency,
+
+                groupsBeforeBreak:
+                    newGroupsBeforeBreak
+            }
+        );
+
+        message.textContent =
+            "Promotion updated successfully!";
+
+        await loadPromotions();
+
+        setTimeout(closePromotionModal, 700);
+
+    } catch (error) {
+
+        console.error("Promotion update error:", error);
+
+        message.textContent =
+            "Could not update promotion: " + error.message;
+
+    } finally {
+
+        saveButton.disabled = false;
+        saveButton.textContent = "Save Changes";
+
+    }
+
+});
+
+
+
+// ==========================================
+// SAVE BRANCH EDITS
+// ==========================================
+
+editBranchForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const message = document.getElementById(
+        "editBranchMessage"
+    );
+
+    const saveButton = document.getElementById(
+        "saveBranchChanges"
+    );
+
+    if (!selectedBranchId) return;
+
+    const newName = document.getElementById(
+        "editBranchName"
+    ).value.trim();
+
+    const newAddress = document.getElementById(
+        "editBranchAddress"
+    ).value.trim();
+
+    const newCapacity = Number(
+        document.getElementById("editBranchCapacity").value
+    );
+
+    if (
+        !newName ||
+        !newAddress ||
+        !Number.isInteger(newCapacity) ||
+        newCapacity < 1
+    ) {
+
+        message.textContent =
+            "Please enter valid branch details.";
+
+        return;
+    }
+
+    try {
+
+        saveButton.disabled = true;
+        saveButton.textContent = "Saving...";
+
+        await updateDoc(
+            doc(
+                db,
+                "sellers",
+                user.uid,
+                "branches",
+                selectedBranchId
+            ),
+            {
+                branchName: newName,
+                branchAddress: newAddress,
+                branchCapacity: newCapacity
+            }
+        );
+
+        message.textContent = "Branch updated successfully!";
+
+        await loadBranches();
+        await loadBranchCheckboxes();
+
+        setTimeout(closeBranchModal, 700);
+
+    } catch (error) {
+
+        console.error("Branch update error:", error);
+
+        message.textContent =
+            "Could not update branch: " + error.message;
+
+    } finally {
+
+        saveButton.disabled = false;
+        saveButton.textContent = "Save Changes";
+
+    }
+
+});
 
                 // ==========================================
                 // LOAD REGISTRATIONS
@@ -2508,17 +3117,7 @@ const groupsBeforeBreakInput =
                 console.log("Starting time:", promotion.startingTime);
                 console.log("Ending time:", promotion.endingTime);
 
-                const deadline = new Date(
-                    promotion.registrationDeadline
-                );
-
-                if (new Date() < deadline) {
-
-                    message.textContent =
-                        "Registration is still open. Tickets cannot be generated yet.";
-
-                    return;
-                }
+                
 
                 message.textContent =
                     "Loading registrations and preparing groups...";
@@ -2530,8 +3129,10 @@ const groupsBeforeBreakInput =
 
                 if (registrations.length === 0) {
 
-                    message.textContent =
-                        "No customers have registered.";
+                    showDashboardMessage(
+                        "No customers have registered.",
+                        "error"
+                    );
 
                     return;
                 }
@@ -2561,14 +3162,14 @@ const ticketData = {
     fullName: customer.fullName,
     email: customer.email,
     branchId: branchResult.branchId,
+    serviceDate: assignment.serviceDate,
     groupNumber: assignment.groupNumber,
     serviceStart: assignment.serviceStart,
     serviceEnd: assignment.serviceEnd,
     arrivalTime: assignment.arrivalTime,
     status: "awaiting",
     createdAt: serverTimestamp()
-};
-                        const result = await saveUniqueTicket(
+};                        const result = await saveUniqueTicket(
                             user.uid,
                             promotionId,
                             customer.id,
@@ -2644,9 +3245,10 @@ const ticketData = {
 
         console.error("Dashboard error:", error);
 
-        alert(
-            "Something went wrong. Please refresh and try again."
-        );
+        showDashboardMessage(
+    "Something went wrong. Please refresh and try again.",
+    "error"
+);
 
     }
 

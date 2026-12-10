@@ -2,9 +2,7 @@
 import { auth, db } from "./firebase.js";
 
 import {
-    sendSignInLinkToEmail,
-    isSignInWithEmailLink,
-    signInWithEmailLink,
+    signInWithEmailAndPassword,
     signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
@@ -26,6 +24,7 @@ import {
 const lookupForm = document.getElementById("ticketLookupForm");
 
 const emailInput = document.getElementById("email");
+const passwordInput = document.getElementById("password");
 const promoInput = document.getElementById("promoID");
 
 const lookupBtn = document.getElementById("lookupBtn");
@@ -41,11 +40,8 @@ const logoutBtn = document.getElementById("logoutBtn");
 // VARIABLES
 // ==========================================
 
-let verifiedCustomer = null;
+let authenticatedCustomer = null;
 let unsubscribeTicket = null;
-
-const EMAIL_KEY = "qlessTicketEmail";
-const PROMO_KEY = "qlessTicketPromo";
 
 
 // ==========================================
@@ -55,8 +51,12 @@ const PROMO_KEY = "qlessTicketPromo";
 function showError(message) {
 
     loadingMessage.hidden = true;
+
     ticketCard.hidden = true;
+
     errorMessage.hidden = false;
+
+    errorMessage.style.color = "red";
 
     errorMessage.textContent = message;
 
@@ -74,19 +74,29 @@ function formatTime(value) {
     let date;
 
     if (typeof value.toDate === "function") {
+
         date = value.toDate();
+
     } else {
+
         date = new Date(value);
+
     }
 
     if (isNaN(date.getTime())) {
+
         return "Not available";
+
     }
 
     return date.toLocaleTimeString("en-GH", {
+
         hour: "numeric",
+
         minute: "2-digit",
+
         hour12: true
+
     });
 
 }
@@ -98,12 +108,11 @@ function formatTime(value) {
 
 function generateTicketQR(ticket, registration) {
 
-    const qrContainer = document.getElementById("ticketQrCode");
+    const qrContainer =
+        document.getElementById("ticketQrCode");
 
-    // Clear any previous QR code
     qrContainer.innerHTML = "";
 
-    // Check whether the QR library loaded
     if (typeof QRCode === "undefined") {
 
         console.error("QR Code library was not loaded.");
@@ -115,7 +124,6 @@ function generateTicketQR(ticket, registration) {
 
     }
 
-    // Information encoded inside the QR code
     const qrData = {
 
         type: "QLessTicket",
@@ -136,7 +144,6 @@ function generateTicketQR(ticket, registration) {
 
     };
 
-    // Generate QR code
     new QRCode(qrContainer, {
 
         text: JSON.stringify(qrData),
@@ -156,100 +163,6 @@ function generateTicketQR(ticket, registration) {
 }
 
 
-
-// ==========================================
-// SEND PASSWORDLESS EMAIL LINK
-// ==========================================
-
-async function sendEmailLink() {
-
-    try {
-
-        const email = emailInput.value.trim().toLowerCase();
-
-        const promoID = promoInput.value.trim().toUpperCase();
-
-        if (!emailInput.checkValidity() || !email) {
-
-            showError("Please enter a valid email address.");
-
-            return;
-
-        }
-
-        if (!promoID) {
-
-            showError("Please enter your Promo ID.");
-
-            return;
-
-        }
-
-
-        // SAVE DETAILS BEFORE LEAVING THE PAGE
-
-        localStorage.setItem(EMAIL_KEY, email);
-        localStorage.setItem(PROMO_KEY, promoID);
-
-
-        lookupBtn.disabled = true;
-        lookupBtn.textContent = "Sending Email Link...";
-
-        loadingMessage.hidden = false;
-        errorMessage.hidden = true;
-
-        loadingMessage.textContent = "Sending sign-in link...";
-
-
-        const actionCodeSettings = {
-
-            url:
-                window.location.origin +
-                window.location.pathname,
-
-            handleCodeInApp: true
-
-        };
-
-
-        await sendSignInLinkToEmail(
-            auth,
-            email,
-            actionCodeSettings
-        );
-
-
-        loadingMessage.hidden = true;
-
-        errorMessage.hidden = false;
-
-        errorMessage.style.color = "green";
-
-        errorMessage.textContent =
-            "A sign-in link has been sent to " +
-            email +
-            ". Open your email and click the link to retrieve your ticket.";
-
-
-        lookupBtn.textContent = "Email Link Sent";
-
-
-    } catch (error) {
-
-        console.error("Email link error:", error);
-
-        showError(
-            "Could not send email link: " + error.message
-        );
-
-        lookupBtn.disabled = false;
-        lookupBtn.textContent = "Find My Ticket";
-
-    }
-
-}
-
-
 // ==========================================
 // FIND CUSTOMER REGISTRATION
 // ==========================================
@@ -264,6 +177,7 @@ async function findCustomerRegistration(customer) {
             "Finding your registration...";
 
         errorMessage.hidden = true;
+
         ticketCard.hidden = true;
 
 
@@ -280,8 +194,8 @@ async function findCustomerRegistration(customer) {
         }
 
 
-        // FIND REGISTRATION USING AUTHENTICATED UID
-        // AND PROMO ID
+        // FIND REGISTRATION USING CUSTOMER UID
+        // AND THE SELECTED PROMO ID
 
         const registrationQuery = query(
 
@@ -313,7 +227,7 @@ async function findCustomerRegistration(customer) {
             registrationSnapshot.docs[0].data();
 
 
-        // LOAD CUSTOMER TICKET
+        // LOAD THE CUSTOMER'S TICKET
 
         loadCustomerTicket(registration, customer.uid);
 
@@ -341,12 +255,19 @@ function loadCustomerTicket(registration, customerId) {
     const ticketsQuery = query(
 
         collection(
+
             db,
+
             "sellers",
+
             registration.sellerId,
+
             "promotions",
+
             registration.promotionId,
+
             "tickets"
+
         ),
 
         where("customerId", "==", customerId)
@@ -357,6 +278,8 @@ function loadCustomerTicket(registration, customerId) {
     if (unsubscribeTicket) {
 
         unsubscribeTicket();
+
+        unsubscribeTicket = null;
 
     }
 
@@ -377,6 +300,7 @@ function loadCustomerTicket(registration, customerId) {
                         "Your ticket has not been generated yet. Please check again later.";
 
                     ticketCard.hidden = true;
+
                     errorMessage.hidden = true;
 
                     return;
@@ -402,8 +326,11 @@ function loadCustomerTicket(registration, customerId) {
                     db,
 
                     "sellers",
+
                     registration.sellerId,
+
                     "promotions",
+
                     registration.promotionId
 
                 );
@@ -432,8 +359,11 @@ function loadCustomerTicket(registration, customerId) {
                     db,
 
                     "sellers",
+
                     registration.sellerId,
+
                     "branches",
+
                     registration.branchId
 
                 );
@@ -488,12 +418,16 @@ function loadCustomerTicket(registration, customerId) {
                 document.getElementById("ticketStatus").textContent =
                     ticket.status || "Awaiting";
 
-                    // GENERATE TICKET QR CODE
-generateTicketQR(ticket, registration);
+
+                // GENERATE TICKET QR CODE
+
+                generateTicketQR(ticket, registration);
+
 
                 // SHOW TICKET
 
                 loadingMessage.hidden = true;
+
                 errorMessage.hidden = true;
 
                 ticketCard.hidden = false;
@@ -529,138 +463,7 @@ generateTicketQR(ticket, registration);
 
 
 // ==========================================
-// HANDLE EMAIL LINK SIGN-IN
-// ==========================================
-
-async function handleEmailLink() {
-
-    if (!isSignInWithEmailLink(auth, window.location.href)) {
-
-        return false;
-
-    }
-
-
-    try {
-
-        let email = localStorage.getItem(EMAIL_KEY);
-
-
-        // ASK FOR EMAIL IF LINK WAS OPENED
-        // ON ANOTHER DEVICE
-
-        if (!email) {
-
-            email = window.prompt(
-                "Enter the email address where you received the sign-in link:"
-            );
-
-        }
-
-
-        if (!email) {
-
-            showError(
-                "Your email address is required to sign in."
-            );
-
-            return true;
-
-        }
-
-
-        const result = await signInWithEmailLink(
-
-            auth,
-
-            email.trim().toLowerCase(),
-
-            window.location.href
-
-        );
-
-
-        verifiedCustomer = result.user;
-
-
-        // REMOVE EMAIL LINK PARAMETERS
-
-        window.history.replaceState(
-
-            {},
-
-            document.title,
-
-            window.location.pathname
-
-        );
-
-
-        emailInput.value = result.user.email;
-
-        emailInput.readOnly = true;
-
-
-        let promoID = localStorage.getItem(PROMO_KEY);
-
-
-        if (!promoID) {
-
-            promoID = window.prompt(
-                "Enter your Promo ID to retrieve your ticket:"
-            );
-
-        }
-
-
-        if (!promoID) {
-
-            showError(
-                "Please enter your Promo ID to continue."
-            );
-
-            return true;
-
-        }
-
-
-        promoInput.value = promoID.toUpperCase();
-
-        promoInput.readOnly = true;
-
-
-        localStorage.removeItem(EMAIL_KEY);
-        localStorage.removeItem(PROMO_KEY);
-
-
-        logoutBtn.hidden = false;
-
-        lookupBtn.hidden = true;
-
-
-        await findCustomerRegistration(verifiedCustomer);
-
-        return true;
-
-
-    } catch (error) {
-
-        console.error("Email sign-in error:", error);
-
-        showError(
-            "Could not verify your email link: " +
-            error.message
-        );
-
-        return true;
-
-    }
-
-}
-
-
-// ==========================================
-// CUSTOMER LOOKUP FORM
+// CUSTOMER LOGIN AND TICKET LOOKUP
 // ==========================================
 
 lookupForm.addEventListener("submit", async function(event) {
@@ -668,61 +471,163 @@ lookupForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
 
-    const enteredEmail =
+    const email =
         emailInput.value.trim().toLowerCase();
 
+    const password =
+        passwordInput.value;
 
-    const currentUser = auth.currentUser;
-
-
-    // IF CUSTOMER IS NOT SIGNED IN
-    // OR USING A DIFFERENT EMAIL, SEND LINK
-
-    if (
-
-        !currentUser ||
-
-        !currentUser.email ||
-
-        currentUser.email.toLowerCase() !== enteredEmail ||
-
-        !currentUser.emailVerified
-
-    ) {
+    const promoID =
+        promoInput.value.trim().toUpperCase();
 
 
-        // SIGN OUT A DIFFERENT OR UNVERIFIED USER
+    // VALIDATE INPUTS
 
-        if (currentUser) {
+    if (!emailInput.checkValidity() || !email) {
 
-            await signOut(auth);
+        showError("Please enter a valid email address.");
 
-        }
+        return;
 
+    }
 
-        await sendEmailLink();
+    if (!password) {
+
+        showError("Please enter your password.");
+
+        return;
+
+    }
+
+    if (!promoID) {
+
+        showError("Please enter your Promo ID.");
 
         return;
 
     }
 
 
-    // CUSTOMER IS ALREADY VERIFIED
+    try {
 
-    verifiedCustomer = currentUser;
+        lookupBtn.disabled = true;
 
-    localStorage.setItem(
-        PROMO_KEY,
-        promoInput.value.trim().toUpperCase()
-    );
+        lookupBtn.textContent = "Checking...";
 
-    emailInput.readOnly = true;
+        loadingMessage.hidden = false;
 
-    logoutBtn.hidden = false;
+        loadingMessage.textContent =
+            "Signing you in...";
 
-    lookupBtn.disabled = true;
+        errorMessage.hidden = true;
 
-    await findCustomerRegistration(currentUser);
+        ticketCard.hidden = true;
+
+
+        // STOP ANY PREVIOUS TICKET LISTENER
+
+        if (unsubscribeTicket) {
+
+            unsubscribeTicket();
+
+            unsubscribeTicket = null;
+
+        }
+
+
+        // SIGN OUT AN EXISTING SESSION FIRST
+        // SO THE ENTERED PASSWORD IS ALWAYS CHECKED
+
+        if (auth.currentUser) {
+
+            await signOut(auth);
+
+        }
+
+
+        // SIGN IN USING EMAIL AND PASSWORD
+
+        const result = await signInWithEmailAndPassword(
+
+            auth,
+
+            email,
+
+            password
+
+        );
+
+
+        authenticatedCustomer = result.user;
+
+
+        // REMOVE PASSWORD AFTER SUCCESSFUL LOGIN
+
+        passwordInput.value = "";
+
+
+        // ALLOW CUSTOMER TO CHECK THEIR OTHER PROMOTIONS
+
+        emailInput.readOnly = true;
+
+        logoutBtn.hidden = false;
+
+
+        loadingMessage.textContent =
+            "Finding your registration...";
+
+
+        // FIND THE REGISTRATION FOR THIS PROMO ID
+
+        await findCustomerRegistration(authenticatedCustomer);
+
+
+    } catch (error) {
+
+        console.error("Customer login error:", error);
+
+
+        if (
+            error.code === "auth/invalid-credential" ||
+            error.code === "auth/wrong-password" ||
+            error.code === "auth/user-not-found"
+        ) {
+
+            showError(
+                "Incorrect email or password. Please check your details and try again."
+            );
+
+        } else if (error.code === "auth/invalid-email") {
+
+            showError("Please enter a valid email address.");
+
+        } else if (error.code === "auth/too-many-requests") {
+
+            showError(
+                "Too many unsuccessful attempts. Please try again later."
+            );
+
+        } else if (error.code === "auth/network-request-failed") {
+
+            showError(
+                "Network error. Please check your internet connection."
+            );
+
+        } else {
+
+            showError(
+                "Could not sign in: " + error.message
+            );
+
+        }
+
+    } finally {
+
+        lookupBtn.disabled = false;
+
+        lookupBtn.textContent = "Find My Ticket";
+
+    }
 
 });
 
@@ -747,7 +652,7 @@ logoutBtn.addEventListener("click", async function() {
         await signOut(auth);
 
 
-        verifiedCustomer = null;
+        authenticatedCustomer = null;
 
 
         window.location.href = "register.html";
@@ -768,38 +673,57 @@ logoutBtn.addEventListener("click", async function() {
 // INITIALIZE CUSTOMER TICKET PAGE
 // ==========================================
 
-async function initializeTicketPage() {
+function initializeTicketPage() {
 
-    const emailLinkHandled = await handleEmailLink();
+    // CUSTOMER MUST ENTER EMAIL, PASSWORD
+    // AND PROMO ID TO CHECK A TICKET.
 
-    if (emailLinkHandled) {
+    logoutBtn.hidden = true;
 
-        return;
+    ticketCard.hidden = true;
 
-    }
+    loadingMessage.hidden = true;
 
-
-    // RESTORE EXISTING SIGNED-IN CUSTOMER
-
-    const currentUser = auth.currentUser;
-
-
-    if (currentUser && currentUser.emailVerified) {
-
-        verifiedCustomer = currentUser;
-
-        emailInput.value = currentUser.email;
-
-        emailInput.readOnly = true;
-
-        logoutBtn.hidden = false;
-
-        lookupBtn.textContent = "Find My Ticket";
-
-    }
+    errorMessage.hidden = true;
 
 }
 
+// ==========================================
+// SHOW / HIDE PASSWORD
+// ==========================================
+
+const togglePassword =
+    document.getElementById("togglePassword");
+
+const eyeIcon =
+    document.getElementById("eyeIcon");
+
+togglePassword.addEventListener("click", function() {
+
+    const isPassword =
+        passwordInput.type === "password";
+
+    passwordInput.type =
+        isPassword ? "text" : "password";
+
+    togglePassword.setAttribute(
+        "aria-label",
+        isPassword ? "Hide password" : "Show password"
+    );
+
+    eyeIcon.innerHTML = isPassword
+        ? `
+            <path d="M3 3l18 18"></path>
+            <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
+            <path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a14 14 0 0 1-3 3.8"></path>
+            <path d="M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4-.8"></path>
+          `
+        : `
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          `;
+
+});
 
 // ==========================================
 // START

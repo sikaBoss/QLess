@@ -4,6 +4,7 @@ import { auth, db, staffAuth } from "./firebase.js";
 import {
     onAuthStateChanged,
     createUserWithEmailAndPassword,
+    sendEmailVerification,
     signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
@@ -45,7 +46,38 @@ const registerBtn =
 const registerMessage =
     document.getElementById("registerMessage");
 
+
 let currentSeller = null;
+
+
+// ==========================================
+// DISPLAY MESSAGE
+// ==========================================
+
+function showMessage(text, success = false) {
+
+    registerMessage.textContent = text;
+
+    registerMessage.style.color =
+        success ? "green" : "red";
+
+}
+
+
+// ==========================================
+// CHECK RETURN AFTER EMAIL VERIFICATION
+// ==========================================
+
+const urlParams = new URLSearchParams(window.location.search);
+
+if (urlParams.get("verification") === "success") {
+
+    showMessage(
+        "The staff email verification link has been processed. The staff member can now sign in.",
+        true
+    );
+
+}
 
 
 // ==========================================
@@ -57,7 +89,7 @@ onAuthStateChanged(auth, async function(user) {
     if (!user) {
 
         sellerAccountInfo.textContent =
-            "Please sign in as a seller first.";
+            "Please sign in as a manager first.";
 
         registerBtn.disabled = true;
 
@@ -70,8 +102,10 @@ onAuthStateChanged(auth, async function(user) {
 
         const sellerSnap = await getDoc(sellerRef);
 
-        if (!sellerSnap.exists() ||
-            sellerSnap.data().role !== "seller") {
+        if (
+            !sellerSnap.exists() ||
+            sellerSnap.data().role !== "seller"
+        ) {
 
             sellerAccountInfo.textContent =
                 "Only sellers can create staff accounts.";
@@ -129,7 +163,7 @@ async function loadSellerBranches(sellerId) {
 
             registerBtn.disabled = true;
 
-            return;
+            return false;
         }
 
         branchSnapshot.forEach(function(branchDoc) {
@@ -148,6 +182,8 @@ async function loadSellerBranches(sellerId) {
 
         registerBtn.disabled = false;
 
+        return true;
+
     } catch (error) {
 
         console.error("Branch loading error:", error);
@@ -157,7 +193,35 @@ async function loadSellerBranches(sellerId) {
 
         registerBtn.disabled = true;
 
+        return false;
+
     }
+
+}
+
+
+// ==========================================
+// SEND STAFF VERIFICATION EMAIL
+// ==========================================
+
+async function sendStaffVerificationEmail(user) {
+
+    // Return to the staff registration page
+
+    const returnUrl = new URL(window.location.href);
+
+    returnUrl.searchParams.set("verification", "success");
+
+    const actionCodeSettings = {
+
+        url: returnUrl.toString()
+
+    };
+
+    await sendEmailVerification(
+        user,
+        actionCodeSettings
+    );
 
 }
 
@@ -172,38 +236,58 @@ staffRegisterForm.addEventListener("submit", async function(event) {
 
     if (!currentSeller) {
 
-        registerMessage.textContent =
-            "Please sign in as a seller first.";
+        showMessage(
+            "Please sign in as a seller first."
+        );
 
         return;
     }
 
     const fullName = staffName.value.trim();
 
-    const email = staffEmail.value.trim();
+    const email = staffEmail.value.trim().toLowerCase();
 
     const password = staffPassword.value;
 
     const branchId = staffBranch.value;
 
+
+    // ======================================
+    // VALIDATE DETAILS
+    // ======================================
+
     if (!fullName || !email || !password || !branchId) {
 
-        registerMessage.textContent =
-            "Please complete all fields.";
+        showMessage(
+            "Please complete all fields."
+        );
 
         return;
     }
 
+    if (password.length < 6) {
+
+        showMessage(
+            "The password must contain at least 6 characters."
+        );
+
+        return;
+    }
+
+
     registerBtn.disabled = true;
+
+    registerBtn.textContent = "Creating Account...";
 
     registerMessage.textContent =
         "Creating staff account...";
 
-    let staffCredential = null;
 
     try {
 
-        // Verify the selected branch belongs to this seller.
+        // ======================================
+        // VERIFY SELECTED BRANCH
+        // ======================================
 
         const branchRef = doc(
             db,
@@ -216,13 +300,20 @@ staffRegisterForm.addEventListener("submit", async function(event) {
         const branchSnap = await getDoc(branchRef);
 
         if (!branchSnap.exists()) {
-            throw new Error("Selected branch was not found.");
+
+            throw new Error(
+                "Selected branch was not found."
+            );
+
         }
 
         const branchName =
             branchSnap.data().branchName;
 
-        // Create staff account using secondary authentication.
+
+        // ======================================
+        // CREATE STAFF FIREBASE ACCOUNT
+        // ======================================
 
         const result = await createUserWithEmailAndPassword(
             staffAuth,
@@ -230,54 +321,145 @@ staffRegisterForm.addEventListener("submit", async function(event) {
             password
         );
 
-        staffCredential = result.user;
+        const staffCredential = result.user;
 
-        // Save staff profile in Firestore.
+
+        // ======================================
+        // SAVE STAFF PROFILE IN FIRESTORE
+        // ======================================
 
         await setDoc(
             doc(db, "staffProfiles", staffCredential.uid),
             {
+
                 staffId: staffCredential.uid,
+
                 staffName: fullName,
+
                 email: email,
+
                 sellerId: currentSeller.uid,
+
                 branchId: branchId,
+
                 branchName: branchName,
+
                 role: "staff",
+
                 createdAt: serverTimestamp()
+
             }
         );
 
-        // Sign out only the secondary staff authentication.
+
+        // ======================================
+        // SEND STAFF VERIFICATION EMAIL
+        // ======================================
+
+        registerBtn.textContent =
+            "Sending Verification Email...";
+
+        let verificationSent = false;
+
+        try {
+
+            await sendStaffVerificationEmail(
+                staffCredential
+            );
+
+            verificationSent = true;
+
+        } catch (emailError) {
+
+            console.error(
+                "Staff verification email error:",
+                emailError
+            );
+
+        }
+
+
+        // ======================================
+        // SIGN OUT SECONDARY AUTH ONLY
+        // ======================================
 
         await signOut(staffAuth);
 
-        registerMessage.textContent =
-            "Staff account created successfully!";
+
+        // ======================================
+        // RESET REGISTRATION FORM
+        // ======================================
 
         staffRegisterForm.reset();
 
         await loadSellerBranches(currentSeller.uid);
 
+
+        // ======================================
+        // DISPLAY RESULT
+        // ======================================
+
+        if (verificationSent) {
+
+            showMessage(
+                "Staff account created successfully! A verification link has been sent to " +
+                email +
+                ". Ask the staff member to open the email, click the verification link, and return to this page.",
+                true
+            );
+
+        } else {
+
+            showMessage(
+                "Staff account was created, but the verification email could not be sent. The account already exists, so please arrange to resend its verification email."
+            );
+
+        }
+
+
     } catch (error) {
 
-        console.error("Staff registration error:", error);
+        console.error(
+            "Staff registration error:",
+            error
+        );
 
-        registerMessage.textContent =
-            "Could not create staff account: " + error.message;
+        showMessage(
+            "Could not create staff account: " + error.message
+        );
 
-        // Clear the secondary session if creation succeeded
-        // but saving the staff profile failed.
+
+        // Clear secondary session if necessary
 
         if (staffAuth.currentUser) {
 
-            await signOut(staffAuth);
+            try {
+
+                await signOut(staffAuth);
+
+            } catch (signOutError) {
+
+                console.error(
+                    "Staff sign-out error:",
+                    signOutError
+                );
+
+            }
 
         }
 
     } finally {
 
-        registerBtn.disabled = false;
+        registerBtn.textContent =
+            "Create Staff Account";
+
+        // Only enable if a seller and available branch exist
+
+        if (currentSeller && staffBranch.options.length > 1) {
+
+            registerBtn.disabled = false;
+
+        }
 
     }
 

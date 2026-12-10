@@ -3,7 +3,8 @@ import { auth, db } from "./firebase.js";
 
 import {
     signInWithEmailAndPassword,
-    signOut
+    signOut,
+    reload
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
@@ -25,11 +26,13 @@ staffLoginForm.addEventListener("submit", async function(event) {
     const password = staffPassword.value;
 
     loginBtn.disabled = true;
+    loginMessage.style.color = "";
     loginMessage.textContent = "Signing in...";
 
     try {
 
-        // Sign in using the main Firebase authentication
+        // Sign in using Firebase authentication.
+
         const result = await signInWithEmailAndPassword(
             auth,
             email,
@@ -38,7 +41,23 @@ staffLoginForm.addEventListener("submit", async function(event) {
 
         const user = result.user;
 
-        // Check whether this account has a staff profile
+        // Refresh the user's verification status.
+
+        await reload(user);
+
+        // Check email verification.
+
+        if (!user.emailVerified) {
+
+            await signOut(auth);
+
+            throw new Error(
+                "Your email has not been verified. Please check your inbox and click the verification link before signing in."
+            );
+        }
+
+        // Check whether this account has a staff profile.
+
         const staffRef = doc(
             db,
             "staffProfiles",
@@ -58,6 +77,8 @@ staffLoginForm.addEventListener("submit", async function(event) {
 
         const staffData = staffSnap.data();
 
+        // Check staff role.
+
         if (staffData.role !== "staff") {
 
             await signOut(auth);
@@ -67,7 +88,8 @@ staffLoginForm.addEventListener("submit", async function(event) {
             );
         }
 
-        // Login successful
+        // Login successful.
+
         loginMessage.style.color = "green";
         loginMessage.textContent = "Login successful!";
 
@@ -80,10 +102,24 @@ staffLoginForm.addEventListener("submit", async function(event) {
         loginMessage.style.color = "red";
 
         if (error.code === "auth/invalid-credential") {
+
             loginMessage.textContent =
                 "Incorrect email or password.";
+
+        } else if (error.code === "auth/too-many-requests") {
+
+            loginMessage.textContent =
+                "Too many login attempts. Please try again later.";
+
+        } else if (error.code === "auth/network-request-failed") {
+
+            loginMessage.textContent =
+                "Network error. Please check your internet connection.";
+
         } else {
+
             loginMessage.textContent = error.message;
+
         }
 
     } finally {

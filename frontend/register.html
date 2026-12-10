@@ -5,7 +5,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <meta name="theme-color" content="#1769aa">
 
     <title>QLess - Customer Registration</title>
@@ -15,17 +14,11 @@
 
 <body>
 
-    <!-- HEADER -->
     <header class="header">
-
         <div class="logo">QLess</div>
-
         <div class="pageName">CUSTOMER</div>
-
     </header>
 
-
-    <!-- REGISTRATION -->
     <main class="register-container">
 
         <h2>Customer Registration</h2>
@@ -35,10 +28,7 @@
             and receive your service ticket.
         </p>
 
-
-        <!-- REGISTRATION COUNTDOWN -->
-        <div id="countdownContainer" hidden>
-
+        <div id="countdownContainer">
             <p id="countdownLabel">
                 Registration closes in:
             </p>
@@ -46,15 +36,11 @@
             <h2 id="countdownTimer">00:00:00</h2>
 
             <p id="countdownStatus" class="hint"></p>
-
         </div>
-
 
         <form id="registerForm">
 
-            <!-- PROMO ID -->
             <div class="input-group">
-
                 <label for="promoID">Promotion ID</label>
 
                 <input
@@ -66,13 +52,9 @@
                     autocomplete="off"
                     required
                 >
-
             </div>
 
-
-            <!-- FULL NAME -->
             <div class="input-group">
-
                 <label for="name">Full Name</label>
 
                 <input
@@ -83,13 +65,9 @@
                     autocomplete="name"
                     required
                 >
-
             </div>
 
-
-            <!-- EMAIL ADDRESS -->
             <div class="input-group">
-
                 <label for="email">Email Address</label>
 
                 <input
@@ -102,16 +80,70 @@
                 >
 
                 <p class="hint">
-                    Your email will be used to verify your registration
-                    and retrieve your ticket.
+                    A verification link will be sent to your email
+                    after registration.
                 </p>
-
             </div>
 
+            <div class="input-group">
+                <label for="password">Password</label>
 
-            <!-- BRANCH SELECTION -->
+                <div class="password-wrapper">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Create a password"
+                        autocomplete="new-password"
+                        minlength="6"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="toggle-password"
+                        data-password="password"
+                        aria-label="Show password"
+                        aria-pressed="false"
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="confirmPassword">Confirm Password</label>
+
+                <div class="password-wrapper">
+                    <input
+                        type="password"
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        placeholder="Confirm your password"
+                        autocomplete="new-password"
+                        minlength="6"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="toggle-password"
+                        data-password="confirmPassword"
+                        aria-label="Show password"
+                        aria-pressed="false"
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
             <div class="input-group" id="branchGroup" hidden>
-
                 <label for="branchSelect">
                     Preferred Service Branch
                 </label>
@@ -120,28 +152,21 @@
                     id="branchSelect"
                     name="preferredBranchId"
                 >
-
                     <option value="">Select a branch</option>
-
                 </select>
 
                 <p class="hint">
                     Choose the branch where you would like
                     to receive your service.
                 </p>
-
             </div>
 
-
-            <!-- SUBMIT BUTTON -->
             <button type="submit" id="submitBtn">
                 Register
             </button>
 
         </form>
 
-
-        <!-- STATUS MESSAGE -->
         <div
             id="message"
             class="message"
@@ -150,26 +175,28 @@
             hidden
         ></div>
 
-
-        <!-- TICKET CARD -->
         <div id="ticketCard" class="ticket-card" hidden>
-
-            <p class="ticket-label">
-                Your ticket number
-            </p>
+            <p class="ticket-label">Your ticket number</p>
 
             <p id="ticketNumber" class="ticket-number"></p>
 
             <p id="ticketNote" class="hint"></p>
+        </div>
 
+        <div class="ticket-check-link">
+            <p>Already registered?</p>
+
+            <button
+                type="button"
+                class="secondary-btn"
+                onclick="window.location.href='customer-ticket.html'"
+            >
+                Check Your Ticket
+            </button>
         </div>
 
     </main>
-
-
-    <!-- JAVASCRIPT -->
     <script type="module" src="register.js"></script>
 
 </body>
-
 </html>
